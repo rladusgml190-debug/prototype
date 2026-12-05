@@ -4,84 +4,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>사진 속으로</title>
+<meta name="theme-color" content="#151019">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE 다정하고 조용한, 밤에 꺼내 보는 앨범
-   IDEA 사진 한 장이 방이 되는 작은 상영관
-   PICTURE 사진이 곡면 방으로 펼쳐지는 3D 무대
+   IDEA 사진첩이 타임머신이 되는 작은 상영관
+   PICTURE 사진 카드 앨범 → 누르면 터널을 지나 그 순간의 3D 방으로
    COLOUR/TYPE 깊은 자두빛 밤, 살구빛 강조 · Gowun Batang 제목 + Noto Sans KR
-   LAYOUT 제목 → 큰 무대 → 조작 → 사용법 */
+   LAYOUT 제목·추가 버튼 → 앨범 그리드 → 사용법 */
 :root{color-scheme:dark;--bg:#151019;--panel:#211a27;--ink:#f6eee9;--mute:#b9aab4;--acc:#ffb59e;--acc2:#e7738a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band{padding:clamp(20px,4vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
 h1,h2{font-family:"Gowun Batang",serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+.btn{font:600 16px "Noto Sans KR",sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:#2a1620;background:var(--acc)}
+.btn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header p{color:var(--mute);margin:10px 0 0;max-width:60ch}
-h1{font-size:clamp(32px,6vw,50px)}
+header{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between}
+header p{color:var(--mute);margin:10px 0 0;max-width:56ch}
+h1{font-size:clamp(34px,6vw,52px)}
+#file{position:absolute;width:1px;height:1px;opacity:0}
 </style>
-<header class="band" style="padding-bottom:12px">
-  <h1>사진 속으로</h1>
-  <p>사진 한 장을 고르면 AI가 깊이를 읽어 작은 방으로 펼쳐 줘요. 퀘스트에서 열면 그 방 안에 들어가 둘러볼 수 있어요.</p>
+<header class="band" style="padding-bottom:8px">
+  <div>
+    <h1>사진 속으로</h1>
+    <p>추억 사진을 앨범에 담아 두세요. 사진을 누르면 타임머신처럼 그 순간의 공간으로 들어가요.</p>
+  </div>
+  <input id="file" type="file" accept="image/*" multiple>
+  <label for="file" class="btn" id="addBtn" role="button" tabindex="0">＋ 사진 담기</label>
 </header>
 
 <style>
-#stage{position:relative;height:min(62vh,620px);min-height:340px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#3a2633,#151019 70%);touch-action:none;cursor:grab}
-#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
-#empty svg{width:min(260px,60%);height:auto;margin-bottom:12px}
-#empty b{display:block;font-size:20px;font-family:"Gowun Batang",serif}
+#album{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px}
+.card{background:var(--panel);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 14px 30px #00000055}
+.open{all:unset;cursor:pointer;position:relative;aspect-ratio:4/5;display:block;overflow:hidden}
+.open img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.open:hover img,.open:focus-visible img{transform:scale(1.06)}
+.open:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.go{position:absolute;left:10px;right:10px;bottom:10px;background:#151019c4;backdrop-filter:blur(6px);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600;text-align:center}
+.go.wait{color:var(--mute);font-weight:400}
+.meta{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 16px;font-family:"Gowun Batang",serif;font-size:17px}
+.del{all:unset;cursor:pointer;color:var(--mute);font:13px "Noto Sans KR",sans-serif;padding:10px 12px;border-radius:10px}
+.del.sure{color:#2a1620;background:var(--acc2)}
+#empty{grid-column:1/-1;display:grid;place-items:center;text-align:center;padding:40px 16px;background:radial-gradient(90% 90% at 50% 30%,#3a2633,#1b1420);border-radius:26px}
+#empty svg{width:min(280px,70%);height:auto}
+#empty b{display:block;font:700 22px "Gowun Batang",serif;margin-top:10px}
 #empty span{color:var(--mute);font-size:15px}
-#status{position:absolute;left:14px;right:14px;bottom:14px;background:#151019cc;backdrop-filter:blur(8px);border-radius:14px;padding:10px 14px;font-size:14px;display:none}
-#status i{display:block;height:5px;border-radius:3px;background:#ffffff22;margin-top:8px;overflow:hidden}
-#bar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
 </style>
-<section class="band" style="padding-block:0">
-  <div id="stage">
+<main class="band" style="padding-block:16px">
+  <div id="album">
     <div id="empty">
       <div>
-        <svg viewBox="0 0 260 150" aria-hidden="true">
-          <path d="M20 130 L70 30 L190 30 L240 130 Z" fill="#2c2032"/>
-          <path d="M70 30 L190 30 L180 112 L80 112 Z" fill="#3d2a3d"/>
-          <rect x="96" y="46" width="68" height="48" rx="6" fill="#ffb59e"/>
-          <circle cx="116" cy="62" r="7" fill="#fff3ea"/>
-          <path d="M100 90 L124 70 L138 82 L148 74 L160 90 Z" fill="#e7738a"/>
-          <ellipse cx="130" cy="138" rx="62" ry="6" fill="#00000055"/>
+        <svg viewBox="0 0 280 170" aria-hidden="true">
+          <ellipse cx="140" cy="86" rx="70" ry="70" fill="none" stroke="#ffb59e33" stroke-width="2"/>
+          <ellipse cx="140" cy="86" rx="48" ry="48" fill="none" stroke="#ffb59e55" stroke-width="2"/>
+          <ellipse cx="140" cy="86" rx="28" ry="28" fill="#2c2032"/>
+          <g transform="rotate(-8 92 96)"><rect x="54" y="58" width="76" height="88" rx="6" fill="#f6eee9"/><rect x="60" y="64" width="64" height="58" fill="#e7738a"/><circle cx="78" cy="82" r="8" fill="#ffd9cf"/></g>
+          <g transform="rotate(7 190 92)"><rect x="152" y="50" width="76" height="88" rx="6" fill="#f6eee9"/><rect x="158" y="56" width="64" height="58" fill="#ffb59e"/><path d="M158 114 L180 90 L196 104 L206 96 L222 114 Z" fill="#3d2a3d"/></g>
         </svg>
-        <b>추억 사진을 골라 주세요</b>
-        <span>가까운 사람이나 풍경이 담긴 사진이 가장 잘 펼쳐져요</span>
+        <b>첫 추억을 담아 주세요</b>
+        <span>여러 장을 한꺼번에 골라도 돼요</span>
       </div>
     </div>
-    <div id="status"><span id="msg"></span><i><b id="bar"></b></i></div>
   </div>
-</section>
+</main>
 
 <style>
-.ctrl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
-.btn{font:600 16px "Noto Sans KR",sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-.pick{background:var(--acc);color:#2a1620}
-.vr{background:transparent;color:var(--ink);border:1.5px solid #ffffff44}
-.vr:disabled{opacity:.55;cursor:default}
-.rng{display:flex;align-items:center;gap:10px;flex:1 1 240px}
-.rng label{white-space:nowrap;color:var(--mute);font-size:15px}
-input[type=range]{flex:1;accent-color:var(--acc);height:44px}
-#file{position:absolute;width:1px;height:1px;opacity:0}
-</style>
-<section class="band ctrl" style="padding-block:18px 8px">
-  <input id="file" type="file" accept="image/*">
-  <label for="file" class="btn pick" role="button" tabindex="0" id="pickBtn">사진 고르기</label>
-  <button class="btn vr" id="vr" disabled>VR 지원 확인 중…</button>
-  <div class="rng"><label for="strength">깊이감</label><input id="strength" type="range" min="0" max="100" value="70"></div>
-</section>
-
-<style>
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:18px}
 .how div{background:var(--panel);border-radius:18px;padding:18px 20px}
 .how b{font-family:"Gowun Batang",serif;font-size:19px;display:block;margin-bottom:4px;color:var(--acc)}
 .how p{margin:0;color:var(--mute);font-size:15px}
@@ -89,14 +85,37 @@ h2{font-size:28px}
 .note{color:var(--mute);font-size:14px;margin-top:18px}
 </style>
 <section class="band">
-  <h2>퀘스트에서 들어가는 법</h2>
+  <h2>퀘스트3에서 쓰는 법</h2>
   <div class="how">
-    <div><b>하나, 주소 열기</b><p>퀘스트 안의 브라우저에서 이 페이지 주소를 열어요. 북마크해 두면 다음부터 편해요.</p></div>
-    <div><b>둘, 사진 가져오기</b><p>아이폰 사진을 구글 포토나 구글 드라이브에 올려 두고, 퀘스트 브라우저에서 내려받은 뒤 ‘사진 고르기’를 눌러요.</p></div>
-    <div><b>셋, 들어가기</b><p>깊이를 다 읽으면 ‘VR로 사진 속에 들어가기’를 눌러요. 고개를 돌려 둘러보고, 몸을 살짝 움직이면 입체감이 살아나요.</p></div>
+    <div><b>앱으로 설치</b><p>퀘스트 브라우저에서 이 페이지를 열고 주소창 옆 설치 버튼을 누르면 앱 목록에 ‘사진 속으로’가 생겨요.</p></div>
+    <div><b>사진 담기</b><p>구글 포토나 드라이브에 올려 둔 아이폰 사진을 퀘스트에서 내려받아 ‘사진 담기’로 앨범에 넣어요.</p></div>
+    <div><b>시간 여행</b><p>사진을 누르면 터널을 지나 그 공간 안에 서게 돼요. 몸을 움직이면 앞뒤 거리감이 살아나요.</p></div>
+    <div><b>앨범으로 돌아오기</b><p>컨트롤러 옆 그립 버튼을 쥐거나, 발밑의 ‘앨범으로’를 가리켜 누르세요. 공중에 떠 있는 앨범에서 다른 사진을 고르면 돼요.</p></div>
   </div>
-  <p class="note">사진은 이 기기 안에서만 처리되고 어디에도 올라가지 않아요. 처음 한 번은 AI 모델(약 25MB)을 받느라 조금 걸려요.</p>
+  <p class="note">사진은 이 기기 안에만 저장되고 어디에도 올라가지 않아요. 그래서 아이폰에서 담은 앨범과 퀘스트의 앨범은 따로예요. 처음 한 번은 AI 모델(약 25MB)을 받느라 조금 걸려요.</p>
 </section>
+
+<style>
+#viewer{position:fixed;inset:0;z-index:20;background:#0d0a10;display:none;touch-action:none}
+#viewer.on{display:block}
+#viewer canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.vbar{position:absolute;left:12px;right:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.vbar>*{pointer-events:auto}
+.vtop{top:max(12px,env(safe-area-inset-top))}
+.vbot{bottom:max(12px,env(safe-area-inset-bottom));background:#151019cc;backdrop-filter:blur(8px);border-radius:18px;padding:6px 16px}
+.ghost{all:unset;cursor:pointer;background:#151019cc;backdrop-filter:blur(8px);border-radius:999px;padding:12px 18px;font-weight:600}
+#vdate{font:700 20px "Gowun Batang",serif;text-shadow:0 2px 10px #000}
+.vbot label{color:var(--mute);font-size:15px;white-space:nowrap}
+.vbot input{flex:1;accent-color:var(--acc);height:44px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;width:min(92vw,440px);background:#2a2130f2;border-radius:16px;padding:12px 16px;font-size:14px;display:none;box-shadow:0 10px 30px #0008}
+#toast i{display:block;height:5px;border-radius:3px;background:#ffffff22;margin-top:8px;overflow:hidden}
+#bar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+</style>
+<div id="viewer">
+  <div class="vbar vtop"><button class="ghost" id="close">← 앨범으로</button><span id="vdate"></span></div>
+  <div class="vbar vbot"><label for="strength">깊이감</label><input id="strength" type="range" min="0" max="100" value="85"></div>
+</div>
+<div id="toast"><span id="msg"></span><i><b id="bar"></b></i></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
 <script type="module">
@@ -104,75 +123,95 @@ import * as THREE from 'three';
 import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 {
 const $ = id => document.getElementById(id);
-const stage = $('stage'), statusBox = $('status'), msg = $('msg'), bar = $('bar'), vrBtn = $('vr'), strength = $('strength');
+const albumEl = $('album'), emptyEl = $('empty'), viewer = $('viewer'), strength = $('strength');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.xr.enabled = true;
-stage.prepend(renderer.domElement);
+/* ---------- 저장소 (이 기기의 IndexedDB) ---------- */
+let db = null;
+try {
+  db = await new Promise((res, rej) => {
+    const r = indexedDB.open('into-the-photo', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+} catch (e) { console.warn('저장소 없음', e); }
+const store = m => db.transaction('photos', m).objectStore('photos');
+const req = q => new Promise(r => { q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
+const dbAll = async () => db ? (await req(store('readonly').getAll())) || [] : [];
+const dbPut = o => db ? req(store('readwrite').put(o)) : null;
+const dbDel = id => db ? req(store('readwrite').delete(id)) : null;
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x151019);
-const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 100);
-camera.position.set(0, 1.6, 0);
-const world = new THREE.Group();
-world.position.y = 1.6;
-scene.add(world);
+let photos = (await dbAll()).sort((a, b) => b.added - a.added);
 
-// 떠다니는 빛 먼지
-const N = 500, dp = new Float32Array(N * 3);
-for (let k = 0; k < N; k++) {
-  const r = 2 + Math.random() * 9, a = Math.random() * Math.PI * 2, y = (Math.random() - .5) * 8;
-  dp.set([Math.cos(a) * r, y, Math.sin(a) * r], k * 3);
+/* ---------- 알림 ---------- */
+let toastTimer;
+function show(text, p, hold) {
+  clearTimeout(toastTimer);
+  $('toast').style.display = text ? 'block' : 'none';
+  $('msg').textContent = text || '';
+  $('bar').style.width = (p == null ? 0 : Math.max(0, Math.min(100, p))) + '%';
+  if (text && hold) toastTimer = setTimeout(() => show(''), hold);
 }
-const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
-const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffd9cf, size: .035, transparent: true, opacity: .55 }));
-world.add(dust);
 
-function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight;
-  if (renderer.xr.isPresenting) return;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+/* ---------- 이미지 도우미 ---------- */
+const loadImg = async src => {
+  const im = new Image(); const url = src instanceof Blob ? URL.createObjectURL(src) : src;
+  im.src = url; await im.decode(); return im;
+};
+function toCanvas(im, max) {
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+  const sc = Math.min(1, max / Math.max(w, h)), cv = document.createElement('canvas');
+  cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+  cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); return cv;
 }
-const ro = new ResizeObserver(resize); ro.observe(stage);
+const blobOf = (cv, q) => new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+const fmt = ms => { const d = new Date(ms); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`; };
+const segs = a => a >= 1 ? [200, Math.max(40, Math.round(200 / a))] : [Math.max(40, Math.round(200 * a)), 200];
 
-// 화면에서 드래그로 둘러보기
-let yaw = 0, pitch = 0, drag = null;
-stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; });
-stage.addEventListener('pointermove', e => {
-  if (!drag) return;
-  yaw = Math.max(-1.1, Math.min(1.1, drag.yaw + (e.clientX - drag.x) * .004));
-  pitch = Math.max(-.9, Math.min(.9, drag.pitch + (e.clientY - drag.y) * .004));
-});
-const endDrag = () => { drag = null; stage.style.cursor = 'grab'; };
-stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
-
-renderer.setAnimationLoop(t => {
-  if (!renderer.xr.isPresenting) {
-    const sway = drag || !mesh ? 0 : Math.sin(t / 2600) * .06;
-    camera.rotation.set(pitch, yaw + sway, 0, 'YXZ');
-    camera.position.x = Math.sin(t / 3100) * (mesh ? .12 : 0);
+/* ---------- 앨범 그리기 ---------- */
+const thumbUrl = new Map();
+const urlOf = rec => { if (!thumbUrl.has(rec.id)) thumbUrl.set(rec.id, URL.createObjectURL(rec.thumb)); return thumbUrl.get(rec.id); };
+function renderAlbum() {
+  emptyEl.style.display = photos.length ? 'none' : 'grid';
+  albumEl.querySelectorAll('.card').forEach(n => n.remove());
+  albumEl.insertAdjacentHTML('beforeend', photos.map(r => `
+    <div class="card" data-id="${r.id}">
+      <button class="open" aria-label="${fmt(r.date)} 사진 속으로 들어가기"><img alt="" src="${urlOf(r)}">
+        <span class="go${r.grid ? '' : ' wait'}">${r.grid ? '이 순간으로 →' : '깊이 읽는 중…'}</span></button>
+      <div class="meta"><span>${fmt(r.date)}</span><button class="del">삭제</button></div>
+    </div>`).join(''));
+  if (renderer.xr.isPresenting && mode === 'album') buildAlbum3D();
+}
+albumEl.addEventListener('click', e => {
+  const card = e.target.closest('.card'); if (!card) return;
+  const rec = photos.find(p => p.id === card.dataset.id); if (!rec) return;
+  if (e.target.closest('.del')) {
+    const b = e.target.closest('.del');
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '한 번 더 누르면 삭제'; setTimeout(() => { b.classList.remove('sure'); b.textContent = '삭제'; }, 3000); return; }
+    photos = photos.filter(p => p !== rec); dbDel(rec.id); renderAlbum(); return;
   }
-  dust.rotation.y = t * .00002;
-  renderer.render(scene, camera);
+  if (e.target.closest('.open')) openPhoto(rec);
 });
 
-function show(text, p) {
-  statusBox.style.display = text ? 'block' : 'none';
-  msg.textContent = text || '';
-  bar.style.width = (p == null ? 0 : Math.max(0, Math.min(100, p))) + '%';
+/* ---------- 사진 담기 + 깊이 읽기 ---------- */
+let estimator = null;
+async function getEstimator() {
+  if (estimator) return estimator;
+  show('AI 모델을 준비하고 있어요…', 2);
+  estimator = await pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', {
+    dtype: 'q8', device: 'wasm',
+    progress_callback: p => {
+      if (p.status === 'progress' && p.total > 1e6)
+        show(`AI 모델 받는 중 (처음 한 번만) · ${(p.loaded / 1048576).toFixed(1)} / ${(p.total / 1048576).toFixed(1)}MB`, p.progress);
+    }
+  });
+  return estimator;
 }
-
-// 사진 + 깊이 → 곡면 방
-let texture = null, grid = null, imgW = 1, imgH = 1, segX = 200, segY = 200, mesh = null;
-
-function makeGrid(depth) {
+function makeGrid(depth, sx, sy) {
   const { data, width: W, height: H, channels: C } = depth;
-  const nx = segX + 1, g = new Float32Array(nx * (segY + 1));
+  const nx = sx + 1, g = new Float32Array(nx * (sy + 1));
   let mn = Infinity, mx = -Infinity;
-  for (let j = 0; j <= segY; j++) for (let i = 0; i <= segX; i++) {
-    const cx = Math.round(i / segX * (W - 1)), cy = Math.round(j / segY * (H - 1));
+  for (let j = 0; j <= sy; j++) for (let i = 0; i <= sx; i++) {
+    const cx = Math.round(i / sx * (W - 1)), cy = Math.round(j / sy * (H - 1));
     let s = 0, n = 0;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
       const x = Math.min(W - 1, Math.max(0, cx + dx)), y = Math.min(H - 1, Math.max(0, cy + dy));
@@ -183,111 +222,287 @@ function makeGrid(depth) {
   for (let k = 0; k < g.length; k++) g[k] = (g[k] - mn) / ((mx - mn) || 1);
   return g;
 }
+const queue = []; let busy = false;
+async function runQueue() {
+  if (busy) return; busy = true;
+  while (queue.length) {
+    const rec = queue.shift();
+    try {
+      const est = await getEstimator();
+      show(`사진의 깊이를 읽고 있어요… (남은 사진 ${queue.length + 1}장)`, 60);
+      const small = toCanvas(await loadImg(rec.img), 768);
+      const url = URL.createObjectURL(await blobOf(small, .92));
+      const out = await est(url); URL.revokeObjectURL(url);
+      [rec.segX, rec.segY] = segs(rec.w / rec.h);
+      rec.grid = makeGrid(out.depth, rec.segX, rec.segY);
+      await dbPut(rec); renderAlbum();
+      if (current === rec) enterRoom(rec, true);
+    } catch (e) { console.error(e); show('깊이를 읽지 못한 사진이 있어요. 다시 담아 주세요.', 0, 4000); }
+  }
+  busy = false; show('앨범 준비 완료! 사진을 눌러 그 순간으로 떠나 보세요', 100, 3500);
+}
+async function addFiles(files) {
+  for (const f of files) {
+    try {
+      const im = await loadImg(f);
+      const big = toCanvas(im, 1536), th = toCanvas(im, 480);
+      const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), added: Date.now(), date: f.lastModified || Date.now(),
+        w: big.width, h: big.height, img: await blobOf(big, .9), thumb: await blobOf(th, .85), grid: null };
+      photos.unshift(rec); await dbPut(rec); queue.push(rec); renderAlbum();
+    } catch (e) { console.error(e); show('열지 못한 사진이 있어요. JPG나 PNG로 다시 골라 주세요.', 0, 4000); }
+  }
+  runQueue();
+}
+$('file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+$('addBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); addFiles([...e.dataTransfer.files].filter(f => f.type.startsWith('image/'))); });
 
-function build() {
-  if (!texture || !grid) return;
-  if (mesh) { world.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
-  const s = +strength.value / 100, aspect = imgW / imgH, F = 1.75;
-  const hF = aspect >= 1 ? F : F * aspect, vF = aspect >= 1 ? F / aspect : F;
-  const nx = segX + 1, count = nx * (segY + 1);
-  const pos = new Float32Array(count * 3), uv = new Float32Array(count * 2), rad = new Float32Array(count);
-  for (let j = 0; j <= segY; j++) for (let i = 0; i <= segX; i++) {
-    const k = j * nx + i, u = i / segX, v = j / segY, d = grid[k];
-    const r = 4 * (1 - s) + s * (1.1 + Math.pow(1 - d, 1.7) * 9);
+/* ---------- 3D 무대 ---------- */
+try { await Promise.race([document.fonts.load('700 80px "Gowun Batang"'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+viewer.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d0a10);
+const camera = new THREE.PerspectiveCamera(75, 1, .05, 120); camera.position.set(0, 1.6, 0);
+const world = new THREE.Group(); world.position.set(0, 1.6, 0); scene.add(world);
+
+function resize() {
+  const w = viewer.clientWidth, h = viewer.clientHeight;
+  if (!w || !h || renderer.xr.isPresenting) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(viewer);
+
+// 빛 먼지
+const N = 600, dp = new Float32Array(N * 3);
+for (let k = 0; k < N; k++) { const r = 3 + Math.random() * 12, a = Math.random() * 6.283, y = (Math.random() - .5) * 10; dp.set([Math.cos(a) * r, y, Math.sin(a) * r], k * 3); }
+const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffd9cf, size: .03, transparent: true, opacity: .5 }));
+world.add(dust);
+
+// 타임머신 터널
+const tunnel = new THREE.Group(); world.add(tunnel); tunnel.visible = false;
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffb59e, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const rings = [];
+for (let k = 0; k < 36; k++) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.5, 64), k % 3 ? ringMat : ringMat.clone());
+  if (k % 3 === 0) m.material.color.set(0xe7738a);
+  m.position.z = -k * 1.2; rings.push(m); tunnel.add(m);
+}
+const sp = new Float32Array(900 * 3);
+for (let k = 0; k < 900; k++) { const a = Math.random() * 6.283, r = .6 + Math.random() * 1.2; sp.set([Math.cos(a) * r, Math.sin(a) * r, -Math.random() * 44], k * 3); }
+const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+const streaks = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xfff0e8, size: .04, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
+tunnel.add(streaks);
+
+// 글자 판
+function textMesh(str, width, opt = {}) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+  const g = c.getContext('2d');
+  if (opt.bg) { g.fillStyle = opt.bg; g.beginPath(); g.roundRect(8, 8, 1008, 240, 120); g.fill(); }
+  g.fillStyle = opt.color || '#f6eee9'; g.font = `700 ${opt.size || 92}px "Gowun Batang", serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 512, 132);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(width, width / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+}
+let travelLabel = null;
+
+// 사진 방
+let roomMesh = null;
+function buildRoom(rec, tex) {
+  if (roomMesh) { world.remove(roomMesh); roomMesh.geometry.dispose(); roomMesh.material.dispose(); }
+  const s = +strength.value / 100, a = rec.w / rec.h, F = 1.9;
+  const hF = a >= 1 ? F : F * a, vF = a >= 1 ? F / a : F;
+  const [sx, sy] = rec.grid ? [rec.segX, rec.segY] : segs(a);
+  const nx = sx + 1, cnt = nx * (sy + 1);
+  const pos = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), rad = new Float32Array(cnt);
+  const NEAR = 0.9, FAR = 14;
+  for (let j = 0; j <= sy; j++) for (let i = 0; i <= sx; i++) {
+    const k = j * nx + i, u = i / sx, v = j / sy;
+    const d = rec.grid ? rec.grid[k] : .4;
+    // 깊이(가까움 1 ~ 멀리 0)를 실제 거리처럼: 1/r 을 선형으로 섞어요
+    const real = 1 / (d * (1 / NEAR - 1 / FAR) + 1 / FAR);
+    const r = 5 * (1 - s) + real * s;
     const ya = (u - .5) * hF, p = (.5 - v) * vF;
     pos.set([Math.sin(ya) * Math.cos(p) * r, Math.sin(p) * r, -Math.cos(ya) * Math.cos(p) * r], k * 3);
     uv.set([u, 1 - v], k * 2); rad[k] = r;
   }
-  const idx = [], lim = 1.12 + .25 * (1 - s);
-  for (let j = 0; j < segY; j++) for (let i = 0; i < segX; i++) {
-    const a = j * nx + i, b = a + 1, c = a + nx, e = c + 1;
-    const lo = Math.min(rad[a], rad[b], rad[c], rad[e]), hi = Math.max(rad[a], rad[b], rad[c], rad[e]);
-    if (hi / lo < lim) idx.push(a, c, b, b, c, e);
+  const idx = [], lim = 1.18 + .4 * (1 - s);
+  for (let j = 0; j < sy; j++) for (let i = 0; i < sx; i++) {
+    const A = j * nx + i, B = A + 1, Cc = A + nx, D = Cc + 1;
+    const lo = Math.min(rad[A], rad[B], rad[Cc], rad[D]), hi = Math.max(rad[A], rad[B], rad[Cc], rad[D]);
+    if (hi / lo < lim) idx.push(A, Cc, B, B, Cc, D);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
-  world.add(mesh);
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  roomMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
+  roomMesh.visible = mode === 'room'; if (mode === 'room') { roomMesh.material.opacity = 1; roomMesh.material.transparent = false; }
+  world.add(roomMesh);
 }
-strength.addEventListener('input', build);
 
-let estimator = null;
-async function getEstimator() {
-  if (estimator) return estimator;
-  show('AI 모델을 준비하고 있어요…', 2);
-  estimator = await pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', {
-    dtype: 'q8', device: 'wasm',
-    progress_callback: p => {
-      if (p.status === 'progress' && p.total > 1e6)
-        show(`AI 모델 받는 중 · ${(p.loaded / 1048576).toFixed(1)} / ${(p.total / 1048576).toFixed(1)}MB`, p.progress);
-    }
+// VR 속 앨범과 돌아가기 버튼
+const album3D = new THREE.Group(); world.add(album3D); album3D.visible = false;
+const backBtn = textMesh('← 앨범으로', .7, { bg: '#2a2130', size: 84 });
+backBtn.position.set(0, -.85, -1.2); backBtn.rotation.x = -.6; backBtn.visible = false; world.add(backBtn);
+let cards = [];
+function buildAlbum3D() {
+  album3D.clear(); cards = [];
+  const title = textMesh('사진을 고르면 그 순간으로 떠나요', 1.8, { size: 70 }); title.position.set(0, .95, -2.3); album3D.add(title);
+  const list = photos.slice(0, 15), cols = Math.min(5, Math.max(1, list.length)), step = .42;
+  list.forEach((rec, n) => {
+    const col = n % cols, row = Math.floor(n / cols), ang = (col - (cols - 1) / 2) * step;
+    const g = new THREE.Group();
+    const h = .62, w = Math.min(.8, h * rec.w / rec.h);
+    const frame = new THREE.Mesh(new THREE.PlaneGeometry(w + .05, h + .17), new THREE.MeshBasicMaterial({ color: 0xf6eee9 }));
+    frame.position.y = -.05;
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0x3d2a3d }));
+    pic.position.z = .002;
+    loadImg(rec.thumb).then(im => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; pic.material.color.set(0xffffff); pic.material.map = t; pic.material.needsUpdate = true; });
+    const label = textMesh(fmt(rec.date), .42, { color: '#3d2a3d', size: 80 }); label.position.set(0, -h / 2 - .06, .003);
+    g.add(frame, pic, label);
+    g.position.set(Math.sin(ang) * 2.2, .35 - row * .9, -Math.cos(ang) * 2.2); g.rotation.y = -ang;
+    frame.userData.rec = rec; pic.userData.rec = rec; cards.push(frame, pic); album3D.add(g);
   });
-  return estimator;
+  if (!list.length) { const t = textMesh('브라우저에서 사진을 먼저 담아 주세요', 1.6, { size: 64 }); t.position.set(0, .2, -2.2); album3D.add(t); }
 }
 
-function toCanvas(im, max) {
-  const sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(im.naturalWidth * sc); cv.height = Math.round(im.naturalHeight * sc);
-  cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-  return cv;
+/* ---------- 상태: 앨범 / 여행 / 방 ---------- */
+let mode = 'album', current = null, travel = null, fade = 0, needAnchor = false, anchorFrames = 0;
+function anchor() {
+  const xc = renderer.xr.getCamera(), p = new THREE.Vector3(), d = new THREE.Vector3();
+  p.setFromMatrixPosition(xc.matrixWorld); xc.getWorldDirection(d);
+  world.position.copy(p); world.rotation.y = Math.atan2(-d.x, -d.z);
+}
+async function enterRoom(rec, refreshOnly) {
+  current = rec;
+  const im = await loadImg(rec.img);
+  const tex = new THREE.Texture(im); tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
+  if (current !== rec) return;
+  buildRoom(rec, tex);
+  if (!refreshOnly && travel) travel.ready = true;
+}
+function startTravel(rec) {
+  mode = 'travel'; current = rec; album3D.visible = false; backBtn.visible = false;
+  if (roomMesh) roomMesh.visible = false;
+  tunnel.visible = true; ringMat.opacity = .8; streaks.material.opacity = .9;
+  rings.forEach(m => { if (m.material !== ringMat) m.material.opacity = .8; });
+  if (travelLabel) tunnel.remove(travelLabel);
+  travelLabel = textMesh(`${fmt(rec.date)} 으로 가는 중`, 1.4, { size: 76 }); travelLabel.position.set(0, 0, -3.2); tunnel.add(travelLabel);
+  travel = { start: performance.now(), ready: false };
+  $('vdate').textContent = fmt(rec.date);
+  if (renderer.xr.isPresenting) { needAnchor = true; anchorFrames = 0; }
+  enterRoom(rec);
+}
+function showAlbum() {
+  mode = 'album'; travel = null; tunnel.visible = false; backBtn.visible = false;
+  if (roomMesh) roomMesh.visible = false;
+  if (renderer.xr.isPresenting) { buildAlbum3D(); album3D.visible = true; needAnchor = true; anchorFrames = 0; }
 }
 
-async function handle(file) {
-  if (!file) return;
-  $('empty').style.display = 'none';
+/* ---------- VR 입장 ---------- */
+let xrOK = false;
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { xrOK = ok; }).catch(() => {});
+async function startVR() {
+  if (renderer.xr.isPresenting) return true;
   try {
-    show('사진을 펼치는 중…', 5);
-    const im = new Image(); im.src = URL.createObjectURL(file); await im.decode();
-    const cv = toCanvas(im, 1536);
-    imgW = cv.width; imgH = cv.height;
-    const aspect = imgW / imgH;
-    segX = aspect >= 1 ? 220 : Math.round(220 * aspect); segY = aspect >= 1 ? Math.round(220 / aspect) : 220;
-    if (texture) texture.dispose();
-    texture = new THREE.CanvasTexture(cv); texture.colorSpace = THREE.SRGBColorSpace;
-    grid = new Float32Array((segX + 1) * (segY + 1)).fill(.5); build();
-    yaw = 0; pitch = 0;
-    const est = await getEstimator();
-    show('사진의 깊이를 읽고 있어요…', 90);
-    const small = toCanvas(im, 768);
-    const blob = await new Promise(r => small.toBlob(r, 'image/jpeg', .92));
-    const url = URL.createObjectURL(blob);
-    const out = await est(url);
-    URL.revokeObjectURL(url);
-    grid = makeGrid(out.depth); build();
-    show('완성! 드래그해서 둘러보거나 VR로 들어가 보세요', 100);
-    setTimeout(() => show(''), 3500);
-  } catch (err) {
-    console.error(err);
-    show('이 사진은 열지 못했어요. JPG나 PNG 사진으로 다시 골라 주세요.', 0);
-  }
-}
-$('file').addEventListener('change', e => handle(e.target.files[0]));
-$('pickBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
-stage.addEventListener('dragover', e => e.preventDefault());
-stage.addEventListener('drop', e => { e.preventDefault(); handle(e.dataTransfer.files[0]); });
-
-// VR 입장
-const vrLabel = 'VR로 사진 속에 들어가기';
-if (navigator.xr) {
-  navigator.xr.isSessionSupported('immersive-vr').then(ok => {
-    vrBtn.disabled = !ok;
-    vrBtn.textContent = ok ? vrLabel : '퀘스트 브라우저에서 열면 들어갈 수 있어요';
-  }).catch(() => { vrBtn.textContent = '이 브라우저는 VR을 지원하지 않아요'; });
-} else vrBtn.textContent = '퀘스트 브라우저에서 열면 들어갈 수 있어요';
-
-vrBtn.addEventListener('click', async () => {
-  if (renderer.xr.isPresenting) { renderer.xr.getSession().end(); return; }
-  try {
-    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
-    renderer.xr.setReferenceSpaceType('local-floor');
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
     await renderer.xr.setSession(session);
-    vrBtn.textContent = 'VR에서 나오기';
-    session.addEventListener('end', () => { vrBtn.textContent = vrLabel; resize(); });
-  } catch (err) { console.error(err); show('VR을 시작하지 못했어요. 브라우저 권한을 확인해 주세요.', 0); }
+    session.addEventListener('end', () => { mode = 'album'; tunnel.visible = false; album3D.visible = false; backBtn.visible = false; world.position.set(0, 1.6, 0); world.rotation.set(0, 0, 0); resize(); });
+    return true;
+  } catch (e) { console.error(e); return false; }
+}
+async function openPhoto(rec) {
+  if (xrOK) {
+    const vrStart = startVR();          // 클릭하자마자 요청해야 퀘스트가 허락해요
+    startTravel(rec);
+    if (await vrStart) { needAnchor = true; anchorFrames = 0; return; }
+  }
+  viewer.classList.add('on'); resize(); yaw = 0; pitch = 0;
+  world.position.set(0, 1.6, 0); world.rotation.set(0, 0, 0);
+  startTravel(rec);
+}
+$('close').addEventListener('click', () => { viewer.classList.remove('on'); showAlbum(); });
+strength.addEventListener('input', () => { if (current && roomMesh) buildRoom(current, roomMesh.material.map); });
+
+// 컨트롤러 / 손
+const raycaster = new THREE.Raycaster();
+const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
+const ctrls = [0, 1].map(i => {
+  const c = renderer.xr.getController(i);
+  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffb59e, transparent: true, opacity: .7 }));
+  line.scale.z = 4; c.add(line); scene.add(c);
+  c.addEventListener('select', () => onSelect(c));
+  c.addEventListener('squeezestart', () => { if (mode !== 'album') showAlbum(); });
+  return c;
 });
+function hit(c) {
+  raycaster.setFromXRController(c);
+  const targets = mode === 'album' ? cards : mode === 'room' ? [backBtn] : [];
+  return targets.length ? raycaster.intersectObjects(targets, false)[0] : null;
+}
+function onSelect(c) {
+  const h = hit(c); if (!h) return;
+  if (h.object === backBtn) showAlbum();
+  else if (h.object.userData.rec) startTravel(h.object.userData.rec);
+}
+
+/* ---------- 화면에서 드래그로 둘러보기 ---------- */
+let yaw = 0, pitch = 0, drag = null;
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw = Math.max(-1.2, Math.min(1.2, drag.yaw + (e.clientX - drag.x) * .004));
+  pitch = Math.max(-.9, Math.min(.9, drag.pitch + (e.clientY - drag.y) * .004));
+});
+const endDrag = () => { drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+/* ---------- 매 프레임 ---------- */
+let last = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+  const vr = renderer.xr.isPresenting;
+  if (vr && needAnchor && ++anchorFrames > 2) { anchor(); needAnchor = false; }
+  if (!vr) {
+    const sway = mode === 'room' && !drag;
+    camera.rotation.set(pitch, yaw + (sway ? Math.sin(now / 2600) * .05 : 0), 0, 'YXZ');
+    camera.position.set(sway ? Math.sin(now / 3100) * .18 : 0, 1.6 + (sway ? Math.sin(now / 2300) * .05 : 0), 0);
+  }
+  if (tunnel.visible) {
+    const el = travel ? (now - travel.start) / 1000 : 3, speed = 6 + Math.min(el, 1.6) * 22;
+    rings.forEach(m => { m.position.z += dt * speed; if (m.position.z > 1) m.position.z -= 43.2; m.rotation.z += dt * .3; });
+    const a = sg.attributes.position;
+    for (let k = 0; k < 900; k++) { let z = a.array[k * 3 + 2] + dt * speed * 1.4; if (z > 1) z -= 44; a.array[k * 3 + 2] = z; }
+    a.needsUpdate = true;
+    if (mode === 'travel' && travel && travel.ready && el > 1.9 && roomMesh) { mode = 'room'; fade = now; roomMesh.visible = true; }
+  }
+  if (fade && roomMesh) {
+    const k = Math.min(1, (now - fade) / 1000);
+    roomMesh.material.opacity = k;
+    const o = 1 - k; ringMat.opacity = .8 * o; streaks.material.opacity = .9 * o;
+    rings.forEach(m => { if (m.material !== ringMat) m.material.opacity = .8 * o; });
+    if (travelLabel) travelLabel.material.opacity = o;
+    if (k === 1) { fade = 0; tunnel.visible = false; roomMesh.material.transparent = false; roomMesh.material.needsUpdate = true; backBtn.visible = vr; }
+  }
+  if (vr) {
+    const hov = new Set(ctrls.map(hit).filter(Boolean).map(h => h.object.parent));
+    album3D.children.forEach(g => { const t = hov.has(g) ? 1.08 : 1; g.scale.setScalar(g.scale.x + (t - g.scale.x) * .2); });
+    ctrls.forEach(c => { c.children[0].visible = mode !== 'travel'; });
+  }
+  dust.rotation.y = now * .00002;
+  renderer.render(scene, camera);
+});
+
+renderAlbum();
+photos.filter(p => !p.grid).forEach(p => queue.push(p));
+if (queue.length) runQueue();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
 </body>
