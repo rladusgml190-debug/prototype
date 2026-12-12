@@ -363,7 +363,7 @@ async function route(){
   else if (["browse","upload","library","guide","nominees","collections","creators","for-orgs","pricing"].includes(r)) S.route = {name:r};
   else S.route = {name:"home"};
   renderCatbar();
-  $(".catbar-wrap").hidden = !["home","browse"].includes(S.route.name);
+  $(".catbar-wrap").hidden = S.route.name !== "browse";
   if (S.route.name !== "project") setJsonLd(null);
   document.querySelectorAll(".mainnav a").forEach(a => a.dataset.nav === S.route.name ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
   const m = $("#main"); m.textContent = "";
@@ -450,42 +450,44 @@ function orgBand(){
       h("p",{class:"band-sub"},"학기 전시관을 열면 외부 테스터의 점수와 리뷰가 모이고, 학기 말엔 성과 리포트가 나와요.")),
     h("div",{class:"band-cta"}, h("a",{class:"btn invert lg", href:"#/for-orgs"},"기관용 전시관 알아보기 →"), h("a",{class:"band-link", href:"#/pricing"},"메이커 플랜 보기")));
 }
+function feedCard(p){
+  const sm = summary(p.id), pr = S.profiles[p.owner_id] || {}, upd = lastUpdateOf(p.id);
+  const av = h("span",{class:"avatar xs"}, pr.avatar_url ? h("img",{src:pr.avatar_url, alt:"", referrerpolicy:"no-referrer"}) : str(pr.display_name,1) || "?");
+  return h("div",{class:"fcard"},
+    h("a",{class:"fcard-media", href:"#/p/"+p.id, "aria-label":str(p.title,80)+" 작품 페이지"}, cover(p),
+      h("div",{class:"fcard-hover"}, p.tagline ? h("p",null, str(p.tagline,90)) : null, h("span",{class:"fcard-go"}, p.mission ? "미션 받고 써 보기 →" : "써 보고 평가하기 →")),
+      upd && Date.now() - new Date(upd.created_at) < 14*864e5 ? h("span",{class:"fcard-new"},"업데이트") : sm.n < 3 ? h("span",{class:"fcard-new nom"},"평가 대기") : null),
+    h("a",{class:"fcard-title", href:"#/p/"+p.id}, str(p.title,80) || "제목 없음"),
+    h("div",{class:"fcard-foot"},
+      h("a",{class:"fcard-who", href:"#/u/"+p.owner_id}, av, h("span",null, nameOf(p.owner_id))),
+      h("span",{class:"fcard-stats num"}, sm.n ? h("span",{title:"추천 비율"}, `👍 ${sm.pct}%`) : null, h("span",{title:"리뷰 수"}, `💬 ${sm.n}`))));
+}
 function renderHome(m){
-  m.append(h("section",{class:"intro"},
-    h("h1",{class:"mega"}, "만들고, 써 보고,", h("br"), h("em",null,"함께 키우는"), " 곳."),
-    h("div",{class:"intro-side"},
-      h("p",{class:"lede"},"인디 메이커와 학생이 만든 게임·앱·포트폴리오를 직접 써 보고, 점수와 리뷰로 다음 버전을 함께 만들어요."),
-      h("div",{class:"intro-cta"}, h("a",{class:"btn primary lg", href:"#/upload"},"작품 제출하기"), h("a",{class:"btn lg", href:"#/nominees"},"평가하러 가기")))));
+  m.append(h("section",{class:"feed-intro"},
+    h("div",null, h("h1",{class:"feed-h"}, "다양한 ", h("em",null,"메이커들의 작품")),
+      h("p",{class:"sec-sub"},"인디 메이커와 학생이 만든 앱·게임·웹서비스를 써 보고, 미션 피드백으로 함께 키워요.")),
+    h("div",{class:"intro-cta"}, h("a",{class:"btn primary", href:"#/upload"},"+ 내 작품 올리기"), h("a",{class:"btn", href:"#/nominees"},"평가하러 가기"))));
   if (!S.loaded){ m.append(h("div",{class:"empty"},"불러오는 중이에요…")); return; }
   const P = S.projects.filter(isPublic);
   if (!P.length){ m.append(h("div",{class:"empty"},"아직 공개된 작품이 없어요. ", h("a",{href:"#/upload"},"첫 작품 제출하기")), orgBand()); return; }
-  const hero = podProject(), sc = scoreOf(hero.id), isPod = !!hero.pod_date;
-  m.append(h("section",{class:"pod"},
-    h("div",{class:"pod-label"}, h("span",{class:"pill-pod"}, isPod ? "오늘의 프로토타입" : "주목할 작품"), isPod ? h("span",{class:"num sec-sub"}, date(hero.pod_date)) : null),
-    h("div",{class:"pod-grid"},
-      h("a",{class:"pod-media", href:"#/p/"+hero.id, "aria-label":str(hero.title,60)}, cover(hero)),
-      h("div",{class:"pod-info"},
-        h("h2",{class:"display"}, h("a",{href:"#/p/"+hero.id}, str(hero.title,60))),
-        hero.tagline ? h("p",{class:"lede"}, str(hero.tagline,140)) : null,
-        h("p",{class:"byline"}, "by ", h("a",{href:"#/u/"+hero.owner_id}, nameOf(hero.owner_id)), " · ", KINDS[kindOf(hero)]),
-        h("div",{class:"pod-score"}, ring(sc.overall, 104), scoreBars(sc)),
-        h("p",{class:"sec-sub"}, sc.count ? `${sc.count}명이 평가했어요 · ` : "아직 점수가 없어요 · ", summary(hero.id).label),
-        h("a",{class:"btn primary", href:"#/p/"+hero.id},"써 보고 평가하기 →")))));
-  const sm = Object.fromEntries(P.map(p => [p.id, summary(p.id)]));
-  const grid = (list, n) => h("div",{class:"grid"}, list.slice(0, n || 8).map(capsule));
-  const nominees = P.filter(p => sm[p.id].n < 3 && p.id !== hero.id).sort((a,b) => ptsOf(b.owner_id) - ptsOf(a.owner_id) || byNew(a,b));
-  if (nominees.length) m.append(h("section",{class:"sec"}, sectionHead("노미니","리뷰 3개가 모이기 전의 작품이에요. 다른 작품에 미션 피드백을 많이 남긴 메이커의 작품이 먼저 보여요.", {href:"#/nominees"}), grid(nominees, 8)));
-  const updated = P.filter(p => lastUpdateOf(p.id)).sort((a,b) => new Date(lastUpdateOf(b.id).created_at) - new Date(lastUpdateOf(a.id).created_at));
-  if (updated.length) m.append(h("section",{class:"sec"}, sectionHead("피드백 받고 고친 작품","리뷰를 보고 업데이트한 작품이에요. 달라진 점을 다시 써 봐 주세요.", {browse:{sort:"updated"}}), grid(updated, 4)));
-  const scored = P.filter(p => scoreOf(p.id).overall != null).sort((a,b) => scoreOf(b.id).overall - scoreOf(a.id).overall);
-  if (scored.length >= 2) m.append(h("section",{class:"sec"}, sectionHead("높은 점수","디자인·사용성·창의성·완성도 평균이 높은 작품", {browse:{sort:"score"}}), grid(scored, 4)));
-  m.append(h("section",{class:"sec"}, sectionHead("새로 올라온 작품", null, {browse:{sort:"new"}}), grid([...P].sort(byNew), 8)));
-  const cols = S.collections.filter(c => c.is_published);
-  if (cols.length) m.append(h("section",{class:"sec"}, sectionHead("컬렉션","학교·기관 전시관과 큐레이션 모음", {href:"#/collections"}), h("div",{class:"col-grid"}, cols.slice(0,3).map(collectionCard))));
-  const pf = P.filter(p => kindOf(p) === "portfolio").sort(byNew);
-  if (pf.length) m.append(h("section",{class:"sec"}, sectionHead("학생 포트폴리오","수업과 프로젝트에서 나온 프로토타입", {browse:{kind:"portfolio"}}), grid(pf, 4)));
-  const cr = creatorRows();
-  if (cr.length) m.append(h("section",{class:"sec"}, sectionHead("크리에이터","다른 작품에 피드백을 가장 많이 남긴 메이커", {href:"#/creators"}), creatorTable(cr.slice(0,5))));
+  S.feedSort ||= "pick"; S.feedUse ||= "all"; S.feedN ||= 30;
+  const uses = USE_CASES.filter(u => P.some(p => arr(p.use_cases).includes(u)));
+  const chips = h("div",{class:"feed-chips", role:"group", "aria-label":"용도"}, [["all","전체"], ...uses.map(u => [u,u])].map(([k,l]) =>
+    h("button",{type:"button", "aria-pressed":String(S.feedUse===k), onclick:() => { S.feedUse = k; S.feedN = 30; route(); }}, l)));
+  const sorts = h("div",{class:"feed-sorts", role:"group", "aria-label":"정렬"}, [["pick","추천"],["new","최신"],["need","평가 대기"],["updated","업데이트"],["pumasi","품앗이"]].map(([k,l]) =>
+    h("button",{type:"button", "aria-pressed":String(S.feedSort===k), onclick:() => { S.feedSort = k; S.feedN = 30; route(); }}, l)));
+  let list = P.filter(p => S.feedUse === "all" || arr(p.use_cases).includes(S.feedUse));
+  const sm = Object.fromEntries(list.map(p => [p.id, summary(p.id)]));
+  const t = todayKST(), age = p => (Date.now() - new Date(p.created_at)) / 864e5;
+  const pick = p => (p.pod_date === t ? 1000 : 0) + (p.featured ? 50 : 0) + (scoreOf(p.id).overall || 0) * 2 + sm[p.id].up * 2 + ptsOf(p.owner_id) * 0.5 + (lastUpdateOf(p.id) ? 3 : 0) - Math.min(age(p), 60) / 6;
+  const upAt = p => new Date(lastUpdateOf(p.id)?.created_at || p.created_at);
+  list.sort((a,b) => S.feedSort === "new" ? byNew(a,b) : S.feedSort === "need" ? (sm[a.id].n - sm[b.id].n) || byNew(a,b)
+    : S.feedSort === "updated" ? upAt(b) - upAt(a) : S.feedSort === "pumasi" ? (ptsOf(b.owner_id) - ptsOf(a.owner_id)) || byNew(a,b) : pick(b) - pick(a) || byNew(a,b));
+  m.append(h("div",{class:"feed-bar"}, chips, sorts),
+    list.length ? h("div",{class:"feed"}, list.slice(0, S.feedN).map(feedCard)) : h("div",{class:"empty"},"이 분류에는 아직 작품이 없어요."),
+    list.length > S.feedN ? h("div",{class:"feed-more"}, h("button",{class:"btn", type:"button", onclick:() => { S.feedN += 30; route(); }}, `더 보기 (${list.length - S.feedN})`)) : null);
+  const cr = creatorRows().filter(o => o.pts > 0);
+  if (cr.length) m.append(h("section",{class:"sec"}, sectionHead("품앗이 메이커","다른 작품에 피드백을 많이 남긴 메이커", {href:"#/creators"}), creatorTable(cr.slice(0,5))));
   m.append(orgBand());
 }
 function renderNominees(m){

@@ -425,3 +425,38 @@ footer.site{border-top:1px solid var(--line);padding:40px 0 48px;margin-top:40px
 .pts-rank li a{font-weight:600;color:var(--ink);text-decoration:none}
 .pts-rank li b{color:var(--accent)}
 .pts-rank li .sec-sub{grid-column:2 / -1}
+
+/* ---------- 홈 피드 (노트폴리오식 갤러리) ---------- */
+.feed-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;padding:clamp(22px,4vw,40px) 0 18px}
+.feed-h{font-family:var(--display);font-weight:700;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.04em;line-height:1.15}
+.feed-h em{font-style:normal;color:var(--accent)}
+.feed-bar{background:rgba(255,255,255,.95);backdrop-filter:blur(8px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.feed-chips,.feed-sorts{display:flex;gap:6px;flex-wrap:wrap}
+.feed-chips button{border:1px solid var(--line);background:#fff;padding:6px 14px;border-radius:999px;font-size:13.5px;font-weight:400;cursor:pointer}
+.feed-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.feed-sorts button{border:0;background:none;padding:6px 8px;font-size:13.5px;font-weight:400;color:var(--muted);cursor:pointer}
+.feed-sorts button[aria-pressed="true"]{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:6px}
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:28px 18px}
+.fcard{display:grid;gap:8px;min-width:0}
+.fcard-media{position:relative;display:block;border-radius:10px;overflow:hidden;background:var(--soft)}
+.fcard-media .cover{aspect-ratio:4/3}
+.fcard-media .cover .kind{display:none}
+.fcard-hover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:16px;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,0) 65%);color:#fff;opacity:0;transition:opacity .2s}
+.fcard-hover p{margin:0;font-size:13.5px;line-height:1.45}
+.fcard-go{font-size:12.5px;font-weight:600}
+.fcard-media:hover .fcard-hover,.fcard-media:focus-visible .fcard-hover{opacity:1}
+.fcard-new{position:absolute;top:10px;left:10px;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--accent);color:#fff}
+.fcard-new.nom{background:#fff;color:var(--ink)}
+.fcard-title{font-size:15px;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.fcard-title:hover{text-decoration:underline}
+.fcard-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:-2px}
+.fcard-who{display:flex;align-items:center;gap:7px;min-width:0;color:var(--muted);text-decoration:none;font-size:13px}
+.fcard-who span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard-who:hover{color:var(--ink)}
+.avatar.xs{width:22px;height:22px;font-size:10px;border-width:1px}
+.fcard-stats{display:flex;gap:10px;font-size:12px;color:var(--muted);white-space:nowrap}
+.feed-more{display:flex;justify-content:center;margin:28px 0 0}
+@media (max-width:860px){ .feed{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px} .fcard-hover{display:none} .fcard-stats span:first-child{display:none} }
+.fcard .cover .gen{padding:14px}
+.fcard .cover .gen b{font-size:clamp(18px,1.7vw,24px)}
+@media (max-width:860px){ .feed-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%} .feed-chips button{flex:0 0 auto} .fcard .cover .gen b{font-size:17px} }
