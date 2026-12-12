@@ -1,0 +1,28 @@
+# prototype.
+
+> 한국의 인디 메이커와 학생이 만든 게임·앱·웹서비스·포트폴리오를 직접 써 보고, 미션 기반 피드백으로 함께 키우는 스토어예요. 모든 작품은 무료로 써 볼 수 있어요.
+> prototype. is a Korean indie maker store where people try games, apps, web services and student portfolios for free and leave mission-based feedback.
+
+- 작품마다 메이커가 정한 '테스터 미션'이 있고, 리뷰는 추천 여부와 디자인·사용성·창의성·완성도 10점 점수로 남겨요.
+- 분류: 용도(돈·정산, 소셜·모임, 힐링·마음챙김), 대상(학생, 직장인, 유학생·외국인 등), 플랫폼.
+- 사람이 보는 스토어: https://rladusgml190-debug.github.io/prototype/
+- 기계가 읽는 공개 데이터(JSON): https://rladusgml190-debug.github.io/prototype/api/projects.json
+- 마지막 갱신: 2026-12-12 06:04 UTC · 공개 작품 3개
+
+## 돈·정산
+
+- [빵끗 정산](https://rladusgml190-debug.github.io/prototype/p/gpv8z8/): 한 명이 결제하고 나머지가 보내는 한국식 N빵, 모임 정산을 납득되게. (웹서비스, 대상: 직장인·학생, 웹, 무료)
+
+## 소셜·모임
+
+- [빵끗 정산](https://rladusgml190-debug.github.io/prototype/p/gpv8z8/): 한 명이 결제하고 나머지가 보내는 한국식 N빵, 모임 정산을 납득되게. (웹서비스, 대상: 직장인·학생, 웹, 무료)
+
+## 힐링·마음챙김
+
+- [대나무숲](https://rladusgml190-debug.github.io/prototype/p/br2ckx/): 임금님 귀는 당나귀 귀. 꾹 누르고 크게 외치면, 대나무숲이 메아리로 돌려줘요. (웹서비스, 대상: 직장인·학생, 웹, 무료)
+- [숨결](https://rladusgml190-debug.github.io/prototype/p/6bn258/): 근심은 모래에 쓰고, 파도에 숨을 실어 보내요. 1분 한숨 호흡. (웹서비스, 대상: 직장인·학생, 웹, 무료)
+
+## Optional
+
+- [가이드](https://rladusgml190-debug.github.io/prototype/#/guide): 올리는 법, 리뷰·품앗이 포인트, 심사 기준
+- [메이커 플랜](https://rladusgml190-debug.github.io/prototype/#/pricing): 무료 등록과 선택 옵션

@@ -1,0 +1,110 @@
+{
+  "site": "https://rladusgml190-debug.github.io/prototype/",
+  "generated_at": "2026-12-12T06:04:55.639Z",
+  "count": 3,
+  "projects": [
+    {
+      "name": "빵끗 정산",
+      "tagline": "한 명이 결제하고 나머지가 보내는 한국식 N빵, 모임 정산을 납득되게.",
+      "kind": "웹서비스",
+      "use_cases": [
+        "돈·정산",
+        "소셜·모임"
+      ],
+      "audiences": [
+        "직장인",
+        "학생"
+      ],
+      "platforms": [
+        "웹"
+      ],
+      "tags": [
+        "정산",
+        "더치페이",
+        "생산성",
+        "서비스디자인",
+        "모임"
+      ],
+      "maker": "yeon hee Kim (Anna)",
+      "price": "무료",
+      "try_url": "https://claude.ai/artifact/5px1P4Ppvv1VJyWxx4ZwZa",
+      "page_url": "https://rladusgml190-debug.github.io/prototype/p/gpv8z8/",
+      "store_url": "https://rladusgml190-debug.github.io/prototype/#/p/9fd1506c-e37b-4af2-b07b-1e1e42738f1a",
+      "mission": "새 모임을 만들어 지출 2개를 넣고, 누가 누구에게 얼마를 보내야 하는지 정산 결과까지 확인해 보기",
+      "review_count": 0,
+      "recommend_pct": null,
+      "avg_score_10": null,
+      "image": "https://neoisnzhuilcfqrgnewy.supabase.co/storage/v1/object/public/media/88076818-0bdc-4c37-8a4d-894f36b1e847/958e0713-5e22-4c36-bb82-860d22d75e29.webp",
+      "published": "2026-11-19",
+      "last_update": null
+    },
+    {
+      "name": "대나무숲",
+      "tagline": "임금님 귀는 당나귀 귀. 꾹 누르고 크게 외치면, 대나무숲이 메아리로 돌려줘요.",
+      "kind": "웹서비스",
+      "use_cases": [
+        "힐링·마음챙김"
+      ],
+      "audiences": [
+        "직장인",
+        "학생"
+      ],
+      "platforms": [
+        "웹"
+      ],
+      "tags": [
+        "힐링",
+        "스트레스해소",
+        "3D",
+        "사운드",
+        "인터랙티브"
+      ],
+      "maker": "yeon hee Kim (Anna)",
+      "price": "무료",
+      "try_url": "https://rladusgml190-debug.github.io/sumgyeol/bamboo/",
+      "page_url": "https://rladusgml190-debug.github.io/prototype/p/br2ckx/",
+      "store_url": "https://rladusgml190-debug.github.io/prototype/#/p/d38f7bc0-0b11-4e17-a66b-42e7029214c9",
+      "mission": "숲으로 들어가서 버튼을 꾹 누른 채 하고 싶은 말을 크게 외치고, 메아리가 돌아오는지 들어 보기",
+      "review_count": 0,
+      "recommend_pct": null,
+      "avg_score_10": null,
+      "image": "https://neoisnzhuilcfqrgnewy.supabase.co/storage/v1/object/public/media/88076818-0bdc-4c37-8a4d-894f36b1e847/09761ebf-cadb-459e-a8f5-f762cc89c8ed.png",
+      "published": "2026-11-19",
+      "last_update": null
+    },
+    {
+      "name": "숨결",
+      "tagline": "근심은 모래에 쓰고, 파도에 숨을 실어 보내요. 1분 한숨 호흡.",
+      "kind": "웹서비스",
+      "use_cases": [
+        "힐링·마음챙김"
+      ],
+      "audiences": [
+        "직장인",
+        "학생"
+      ],
+      "platforms": [
+        "웹"
+      ],
+      "tags": [
+        "힐링",
+        "호흡",
+        "명상",
+        "웰니스",
+        "인터랙티브"
+      ],
+      "maker": "yeon hee Kim (Anna)",
+      "price": "무료",
+      "try_url": "https://rladusgml190-debug.github.io/sumgyeol/",
+      "page_url": "https://rladusgml190-debug.github.io/prototype/p/6bn258/",
+      "store_url": "https://rladusgml190-debug.github.io/prototype/#/p/fbb5fe0a-8e9d-4400-bf7e-1f7c3f439f27",
+      "mission": "모래에 근심 하나를 쓰고, 1분 한숨 호흡을 끝까지 따라 해 보기",
+      "review_count": 0,
+      "recommend_pct": null,
+      "avg_score_10": null,
+      "image": "https://neoisnzhuilcfqrgnewy.supabase.co/storage/v1/object/public/media/88076818-0bdc-4c37-8a4d-894f36b1e847/073d3d2f-bd23-425a-88a3-41f79907f2f9.png",
+      "published": "2026-11-19",
+      "last_update": null
+    }
+  ]
+}
