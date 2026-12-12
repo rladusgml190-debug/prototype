@@ -406,3 +406,22 @@ footer.site{border-top:1px solid var(--line);padding:40px 0 48px;margin-top:40px
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .social .ic-img{width:20px;height:20px;display:block}
+
+/* ---------- 품앗이 포인트 · 반영된 피드백 · 정해진 분류 ---------- */
+.pts{font-size:12px;font-weight:500;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pts-dot{color:var(--muted)}
+.pts-hint{margin:-2px 0 2px;color:var(--muted)}
+.applied{font-size:12px;font-weight:500;color:var(--pos)}
+.upd .applied{display:block;margin-top:4px}
+.chiplinks{display:flex;flex-wrap:wrap;gap:6px}
+.chiplinks a{text-decoration:none;color:var(--ink)}
+.chiplinks a:hover{border-color:var(--accent);color:var(--accent)}
+.pick3 label{font-weight:400}
+.fb-pick{display:grid;gap:8px;margin-top:8px;max-height:220px;overflow:auto}
+.fb-pick .check{font-weight:400;font-size:13px}
+.pts-rank{list-style:none;counter-reset:r;padding:0;margin:0;display:grid;gap:6px}
+.pts-rank li{counter-increment:r;display:grid;grid-template-columns:28px 1fr auto;gap:4px 10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:14px}
+.pts-rank li::before{content:counter(r);font-family:var(--mono);color:var(--muted)}
+.pts-rank li a{font-weight:600;color:var(--ink);text-decoration:none}
+.pts-rank li b{color:var(--accent)}
+.pts-rank li .sec-sub{grid-column:2 / -1}

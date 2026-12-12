@@ -5,6 +5,9 @@ const BASE = (CFG.BASE_PATH || "/").replace(/\/?$/, "/");
 const KINDS = {game:"게임", app:"앱", web:"웹서비스", portfolio:"학생 포트폴리오"};
 const CAT_KIND = {all:"전체", game:"게임", app:"앱", web:"웹서비스", portfolio:"학생 포트폴리오"};
 const PLATFORMS = ["웹","안드로이드","iOS","PC","피그마 프로토타입"];
+const AUDIENCES = ["학생","직장인","유학생·외국인","부모·아이","창작자·디자이너","창업가·메이커","시니어","누구나"];
+const USE_CASES = ["힐링·마음챙김","생산성·업무","학습·교육","놀이·게임","소셜·모임","돈·정산","건강·운동","창작·디자인","생활·로컬","포트폴리오"];
+const PTS = {review:1, mission:3, helpful:1, applied:5};
 const TAG_SUGGEST = ["퍼즐","캐주얼","스토리","멀티플레이","생산성","라이프스타일","교육","유학생","소셜","AI","헬스케어","로컬","서비스디자인"];
 const REPORT_REASONS = {spam:"스팸·광고", inappropriate:"부적절한 내용", copyright:"저작권 침해", abuse:"욕설·괴롭힘", broken:"링크가 안 열려요", other:"기타"};
 
@@ -14,7 +17,7 @@ const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {
 
 const S = {
   user:null, profile:null, projects:[], scores:{}, profiles:{}, wish:new Set(), notes:[], channel:null,
-  loaded:false, collections:[], colItems:[], route:{name:"home"}, kind:"all", tag:null, q:"", sort:"new", libTab:"mine"
+  loaded:false, collections:[], colItems:[], route:{name:"home"}, kind:"all", tag:null, q:"", sort:"new", libTab:"mine", aud:null, use:null, points:{}, recentUpdates:[]
 };
 
 /* ---------- helpers ---------- */
@@ -75,13 +78,30 @@ async function loadProjects(){
   const [p, s] = await Promise.all([
     sb.from("projects").select("*").order("created_at",{ascending:false}).limit(1000),
     sb.from("project_scores").select("*"),
-    loadCollections().catch(() => {})
+    loadCollections().catch(() => {}),
+    loadPoints().catch(() => {}),
+    sb.from("updates").select("id,project_id,title,created_at,review_ids").order("created_at",{ascending:false}).limit(200).then(r => { S.recentUpdates = r.data || []; }, () => {})
   ]);
   if (p.error) throw p.error;
   S.projects = p.data || [];
   S.scores = Object.fromEntries((s.data || []).map(r => [r.project_id, r]));
   await loadProfiles(S.projects.map(x => x.owner_id));
   S.loaded = true;
+}
+async function loadPoints(){
+  const { data, error } = await sb.from("user_points").select("*");
+  if (error) throw error;
+  S.points = Object.fromEntries((data || []).map(r => [r.user_id, r]));
+  await loadProfiles(Object.keys(S.points));
+}
+const ptsOf = uid => Number(S.points[uid]?.points) || 0;
+function lastUpdateOf(pid){ return S.recentUpdates.find(u => u.project_id === pid) || null; }
+function pointsBadge(uid){ const n = ptsOf(uid); return n ? h("span",{class:"pts", title:"미션 피드백 품앗이 포인트"}, `🤝 ${n}P`) : null; }
+function setJsonLd(obj){
+  let el = document.getElementById("ld-json");
+  if (!obj){ if (el) el.remove(); return; }
+  if (!el){ el = document.createElement("script"); el.type = "application/ld+json"; el.id = "ld-json"; document.head.append(el); }
+  el.textContent = JSON.stringify(obj);
 }
 async function loadProfiles(ids){
   const need = [...new Set(ids)].filter(id => id && !S.profiles[id]);
@@ -175,7 +195,7 @@ function capsule(p){
     h("div",{class:"card-meta"},
       h("div",{class:"card-title"}, p.icon_path ? h("img",{class:"appicon-xs", src:mediaUrl(p.icon_path), alt:"", loading:"lazy"}) : null, h("h3",null, str(p.title,80) || "제목 없음")),
       right),
-    h("div",{class:"card-sub"}, nameOf(p.owner_id), " · ", KINDS[kindOf(p)], sm.n ? ` · 리뷰 ${sm.n}` : ""));
+    h("div",{class:"card-sub"}, nameOf(p.owner_id), " · ", arr(p.use_cases)[0] || KINDS[kindOf(p)], sm.n ? ` · 리뷰 ${sm.n}` : "", ptsOf(p.owner_id) ? h("span",{class:"pts-dot", title:"메이커의 품앗이 포인트"}, ` · 🤝${ptsOf(p.owner_id)}`) : ""));
 }
 /* ---------- header, bell, login ---------- */
 function renderHeader(){
@@ -317,7 +337,7 @@ function renderCatbar(){
   }
 }
 function goBrowse(o){
-  S.kind = o.kind || "all"; S.tag = o.tag || null; S.q = o.q || ""; S.sort = o.sort || "new";
+  S.kind = o.kind || "all"; S.tag = o.tag || null; S.q = o.q || ""; S.sort = o.sort || "new"; S.aud = o.aud || null; S.use = o.use || null;
   if (!o.keepSearch) $("#search").value = S.q;
   go("#/browse");
 }
@@ -344,6 +364,7 @@ async function route(){
   else S.route = {name:"home"};
   renderCatbar();
   $(".catbar-wrap").hidden = !["home","browse"].includes(S.route.name);
+  if (S.route.name !== "project") setJsonLd(null);
   document.querySelectorAll(".mainnav a").forEach(a => a.dataset.nav === S.route.name ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
   const m = $("#main"); m.textContent = "";
   window.scrollTo(0,0);
@@ -413,15 +434,15 @@ function collectionCard(c){
 function creatorRows(){
   const P = S.projects.filter(isPublic), by = {};
   P.forEach(p => { const o = by[p.owner_id] ||= {uid:p.owner_id, works:0, reviews:0, sum:0, n:0, kinds:{}}; o.works++; o.reviews += Number(S.scores[p.id]?.review_count)||0; const sc = scoreOf(p.id); if (sc.overall != null){ o.sum += sc.overall; o.n++; } o.kinds[kindOf(p)] = (o.kinds[kindOf(p)]||0)+1; });
-  return Object.values(by).map(o => ({...o, avg: o.n ? o.sum/o.n : null, kind: KINDS[Object.entries(o.kinds).sort((a,b)=>b[1]-a[1])[0][0]]}))
-    .sort((a,b) => b.reviews - a.reviews || b.works - a.works);
+  return Object.values(by).map(o => ({...o, pts: ptsOf(o.uid), avg: o.n ? o.sum/o.n : null, kind: KINDS[Object.entries(o.kinds).sort((a,b)=>b[1]-a[1])[0][0]]}))
+    .sort((a,b) => b.pts - a.pts || b.reviews - a.reviews || b.works - a.works);
 }
 function creatorTable(rows){
   return h("div",{class:"dir-wrap"}, h("table",{class:"dir"},
-    h("thead",null, h("tr",null, h("th",null,"크리에이터"), h("th",{class:"r"},"작품"), h("th",{class:"r"},"받은 리뷰"), h("th",{class:"r"},"평균 점수"), h("th",{class:"hide-s"},"주 분야"))),
+    h("thead",null, h("tr",null, h("th",null,"크리에이터"), h("th",{class:"r"},"작품"), h("th",{class:"r"},"품앗이"), h("th",{class:"r"},"받은 리뷰"), h("th",{class:"r"},"평균 점수"), h("th",{class:"hide-s"},"주 분야"))),
     h("tbody",null, rows.map(o => { const pr = S.profiles[o.uid] || {}; return h("tr",null,
       h("td",null, h("a",{class:"who", href:"#/u/"+o.uid}, h("span",{class:"avatar sm"}, pr.avatar_url ? h("img",{src:pr.avatar_url, alt:"", referrerpolicy:"no-referrer"}) : str(pr.display_name,1) || "?"), nameOf(o.uid))),
-      h("td",{class:"r num"}, o.works), h("td",{class:"r num"}, o.reviews), h("td",{class:"r num"}, fmt(o.avg)), h("td",{class:"hide-s"}, h("span",{class:"tag-l"}, o.kind))); }))));
+      h("td",{class:"r num"}, o.works), h("td",{class:"r num"}, o.pts ? o.pts + "P" : "–"), h("td",{class:"r num"}, o.reviews), h("td",{class:"r num"}, fmt(o.avg)), h("td",{class:"hide-s"}, h("span",{class:"tag-l"}, o.kind))); }))));
 }
 function orgBand(){
   return h("section",{class:"band"},
@@ -452,8 +473,10 @@ function renderHome(m){
         h("a",{class:"btn primary", href:"#/p/"+hero.id},"써 보고 평가하기 →")))));
   const sm = Object.fromEntries(P.map(p => [p.id, summary(p.id)]));
   const grid = (list, n) => h("div",{class:"grid"}, list.slice(0, n || 8).map(capsule));
-  const nominees = P.filter(p => sm[p.id].n < 3 && p.id !== hero.id).sort(byNew);
-  if (nominees.length) m.append(h("section",{class:"sec"}, sectionHead("노미니","리뷰 3개가 모이기 전의 작품이에요. 첫 평가자가 되어 주세요.", {href:"#/nominees"}), grid(nominees, 8)));
+  const nominees = P.filter(p => sm[p.id].n < 3 && p.id !== hero.id).sort((a,b) => ptsOf(b.owner_id) - ptsOf(a.owner_id) || byNew(a,b));
+  if (nominees.length) m.append(h("section",{class:"sec"}, sectionHead("노미니","리뷰 3개가 모이기 전의 작품이에요. 다른 작품에 미션 피드백을 많이 남긴 메이커의 작품이 먼저 보여요.", {href:"#/nominees"}), grid(nominees, 8)));
+  const updated = P.filter(p => lastUpdateOf(p.id)).sort((a,b) => new Date(lastUpdateOf(b.id).created_at) - new Date(lastUpdateOf(a.id).created_at));
+  if (updated.length) m.append(h("section",{class:"sec"}, sectionHead("피드백 받고 고친 작품","리뷰를 보고 업데이트한 작품이에요. 달라진 점을 다시 써 봐 주세요.", {browse:{sort:"updated"}}), grid(updated, 4)));
   const scored = P.filter(p => scoreOf(p.id).overall != null).sort((a,b) => scoreOf(b.id).overall - scoreOf(a.id).overall);
   if (scored.length >= 2) m.append(h("section",{class:"sec"}, sectionHead("높은 점수","디자인·사용성·창의성·완성도 평균이 높은 작품", {browse:{sort:"score"}}), grid(scored, 4)));
   m.append(h("section",{class:"sec"}, sectionHead("새로 올라온 작품", null, {browse:{sort:"new"}}), grid([...P].sort(byNew), 8)));
@@ -462,14 +485,14 @@ function renderHome(m){
   const pf = P.filter(p => kindOf(p) === "portfolio").sort(byNew);
   if (pf.length) m.append(h("section",{class:"sec"}, sectionHead("학생 포트폴리오","수업과 프로젝트에서 나온 프로토타입", {browse:{kind:"portfolio"}}), grid(pf, 4)));
   const cr = creatorRows();
-  if (cr.length) m.append(h("section",{class:"sec"}, sectionHead("크리에이터","리뷰를 가장 많이 받은 메이커", {href:"#/creators"}), creatorTable(cr.slice(0,5))));
+  if (cr.length) m.append(h("section",{class:"sec"}, sectionHead("크리에이터","다른 작품에 피드백을 가장 많이 남긴 메이커", {href:"#/creators"}), creatorTable(cr.slice(0,5))));
   m.append(orgBand());
 }
 function renderNominees(m){
   const P = S.projects.filter(isPublic).filter(p => summary(p.id).n < 3)
-    .sort((a,b) => summary(a.id).n - summary(b.id).n || byNew(a,b));
+    .sort((a,b) => summary(a.id).n - summary(b.id).n || ptsOf(b.owner_id) - ptsOf(a.owner_id) || byNew(a,b));
   m.append(h("section",{class:"page-head"}, h("p",{class:"eyebrow"},"노미니"), h("h1",{class:"display"},"평가를 기다리는 작품"),
-    h("p",{class:"lede"},"리뷰가 3개 모이면 '높은 점수' 순위에 오를 수 있어요. 써 보고 디자인·사용성·창의성·완성도를 10점 만점으로 매겨 주세요.")),
+    h("p",{class:"lede"},"리뷰가 3개 모이면 '높은 점수' 순위에 오를 수 있어요. 미션을 해 보고 막힌 곳이나 바꿨으면 하는 점을 남기면 🤝 3P를 받고, 내 작품도 이 목록 위쪽에 올라가요.")),
     !S.loaded ? h("div",{class:"empty"},"불러오는 중이에요…") : P.length ? h("div",{class:"grid"}, P.map(capsule)) : h("div",{class:"empty"},"지금은 평가를 기다리는 작품이 없어요. ", h("a",{href:"#/browse"},"전체 작품 보기")));
 }
 function renderCollections(m){
@@ -503,9 +526,14 @@ async function renderCollection(m, slug){
 }
 function renderCreators(m){
   const rows = creatorRows();
+  const testers = Object.values(S.points).filter(x => Number(x.points) > 0).sort((a,b) => b.points - a.points).slice(0,10);
   m.append(h("section",{class:"page-head"}, h("p",{class:"eyebrow"},"크리에이터"), h("h1",{class:"display"},"메이커 디렉토리"),
-    h("p",{class:"lede"},"작품을 올린 메이커와 학생들이에요. 받은 리뷰가 많은 순서로 보여요.")),
-    rows.length ? creatorTable(rows) : h("div",{class:"empty"},"아직 공개된 작품이 없어요."));
+    h("p",{class:"lede"},"작품을 올린 메이커와 학생들이에요. 다른 작품에 피드백을 많이 남긴(품앗이 포인트가 높은) 순서로 보여요.")),
+    rows.length ? creatorTable(rows) : h("div",{class:"empty"},"아직 공개된 작품이 없어요."),
+    h("section",{class:"sec"}, sectionHead("품앗이 랭킹","미션 피드백 +3P · 한 줄 리뷰 +1P · '도움이 됨' +1P · 메이커가 반영 +5P"),
+      testers.length ? h("ol",{class:"pts-rank"}, testers.map(x => h("li",null, h("a",{href:"#/u/"+x.user_id}, nameOf(x.user_id)), h("b",{class:"num"}, x.points + "P"),
+        h("span",{class:"sec-sub num"}, `미션 피드백 ${x.mission_count} · 반영됨 ${x.applied_count}`))))
+      : h("div",{class:"empty"},"아직 포인트를 받은 사람이 없어요. 첫 미션 피드백을 남겨 보세요!")));
 }
 function inquiryForm(kind, interests, cta){
   const v = id => ($("#"+id)?.value || "").trim();
@@ -554,29 +582,35 @@ function renderForOrgs(m){
 }
 function renderPricing(m){
   m.append(h("section",{class:"page-head"}, h("p",{class:"eyebrow"},"메이커 플랜"), h("h1",{class:"display"},"기본은 계속 무료예요."),
-      h("p",{class:"lede"},"등록·리뷰·30일 통계는 앞으로도 무료예요. 더 빨리, 더 많은 사람에게 보여 주고 싶을 때 쓰는 옵션을 준비하고 있어요.")),
+      h("p",{class:"lede"},"등록·리뷰·30일 통계는 앞으로도 무료예요. 돈을 내지 않아도 다른 작품에 미션 피드백을 남기면 🤝 품앗이 포인트로 내 작품이 더 잘 보여요. 더 빨리, 더 확실하게 피드백을 받고 싶을 때 쓰는 옵션을 준비하고 있어요.")),
     h("div",{class:"plans four"},
       planCard("무료","0원",null,["링크 한 줄 등록","리뷰·점수·알림","30일 방문 통계","짧은 주소·QR"],"지금 바로 쓸 수 있어요",true),
       planCard("빠른 심사","9,900원","/ 1회",["24시간 안에 심사 결과"],"출시 예정"),
       planCard("추천 노출","29,000원~","/ 1주",["홈 '주목할 작품' 노출","카테고리 상단 고정"],"출시 예정"),
-      planCard("테스터 모집권","90,000원","/ 10명",["조건에 맞는 테스터 10명","상세 리뷰 보장","외국인 테스터 선택 가능"],"출시 예정")),
+      planCard("테스터 N명 보장","90,000원","/ 10명",["미션을 끝까지 해 본 테스터 10명 보장","막힌 곳·개선 제안이 담긴 상세 리뷰","대상(학생·직장인·유학생 등) 골라 모집","못 채우면 남은 인원만큼 환불"],"출시 예정 · 노출이 아니라 '진짜 피드백'을 사는 상품이에요")),
     h("section",{class:"sec two-col"}, h("div",null, h("h2",{class:"sec-title"},"사전 신청"), h("p",{class:"sec-sub"},"관심 있는 옵션을 알려 주시면 출시할 때 가장 먼저 연락드려요.")),
-      inquiryForm("maker_waitlist", ["빠른 심사","추천 노출","테스터 모집권","프로 멤버십 (90일 통계·AI 요약)"], "사전 신청하기")));
+      inquiryForm("maker_waitlist", ["테스터 N명 보장","빠른 심사","추천 노출","프로 멤버십 (90일 통계·AI 요약)"], "사전 신청하기")));
 }
 /* ---------- browse ---------- */
 function renderBrowse(m){
-  const title = () => S.q ? `"${str(S.q,40)}" 검색 결과` : S.tag ? "#" + S.tag : (CAT_KIND[S.kind] || "전체");
+  const title = () => S.q ? `"${str(S.q,40)}" 검색 결과` : S.tag ? "#" + S.tag : S.use ? S.use : S.aud ? S.aud + "을 위한 작품" : (CAT_KIND[S.kind] || "전체");
   const seg = h("div",{class:"seg", role:"group", "aria-label":"종류"}, Object.entries(CAT_KIND).map(([k,l]) => {
     const b = h("button",{type:"button","aria-pressed":String(S.kind===k)}, k === "portfolio" ? "포트폴리오" : l);
     b.addEventListener("click", () => { S.kind = k; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x===b))); $("#browse-title").textContent = title(); renderCatbar(); renderGrid(); });
     return b;
   }));
-  const sort = h("select",{id:"sort","aria-label":"정렬"}, h("option",{value:"new"},"신규 출시"), h("option",{value:"top"},"추천 많은 순"), h("option",{value:"score"},"평균 점수 순"), h("option",{value:"need"},"리뷰가 필요한 순"));
+  const sort = h("select",{id:"sort","aria-label":"정렬"}, h("option",{value:"new"},"신규 출시"), h("option",{value:"top"},"추천 많은 순"), h("option",{value:"score"},"평균 점수 순"), h("option",{value:"need"},"리뷰가 필요한 순"), h("option",{value:"pumasi"},"품앗이 많이 한 메이커 순"), h("option",{value:"updated"},"최근 업데이트 순"));
   sort.value = S.sort; sort.addEventListener("change", () => { S.sort = sort.value; renderGrid(); });
-  const clear = (S.q || S.tag) ? h("button",{class:"btn small", type:"button", onclick:() => goBrowse({kind:S.kind})},"필터 지우기") : null;
+  const mkSel = (id, label, list, key) => {
+    const sel = h("select",{id, "aria-label":label}, h("option",{value:""}, label + " 전체"), list.map(x => h("option",{value:x, selected:S[key]===x}, x)));
+    sel.addEventListener("change", () => { S[key] = sel.value || null; $("#browse-title").textContent = title(); renderGrid(); });
+    return sel;
+  };
+  const audSel = mkSel("f-aud","대상", AUDIENCES, "aud"), useSel = mkSel("f-use","용도", USE_CASES, "use");
+  const clear = (S.q || S.tag || S.aud || S.use) ? h("button",{class:"btn small", type:"button", onclick:() => goBrowse({kind:S.kind})},"필터 지우기") : null;
   m.append(
     h("div",{class:"browse-head"}, h("p",{class:"eyebrow"}, S.q ? "검색" : S.tag ? "태그" : "카테고리"), h("h2",{id:"browse-title"}, title())),
-    h("div",{class:"filters"}, seg, sort, clear),
+    h("div",{class:"filters"}, seg, useSel, audSel, sort, clear),
     h("div",{class:"tagrow", id:"tagrow"}),
     h("p",{class:"note", id:"count", style:"margin:-6px 0 12px"}),
     h("div",{id:"grid"}));
@@ -597,11 +631,15 @@ function renderGrid(){
     });
   }
   if (S.tag) list = list.filter(p => arr(p.tags).includes(S.tag));
+  if (S.aud) list = list.filter(p => arr(p.audiences).includes(S.aud) || arr(p.audiences).includes("누구나"));
+  if (S.use) list = list.filter(p => arr(p.use_cases).includes(S.use));
   const q = S.q.trim().toLowerCase();
-  if (q) list = list.filter(p => [p.title,p.tagline,p.description,arr(p.tags).join(" "),p.school,p.major,KINDS[kindOf(p)],nameOf(p.owner_id)].join(" ").toLowerCase().includes(q));
+  if (q) list = list.filter(p => [p.title,p.tagline,p.description,arr(p.tags).join(" "),arr(p.audiences).join(" "),arr(p.use_cases).join(" "),p.school,p.major,KINDS[kindOf(p)],nameOf(p.owner_id)].join(" ").toLowerCase().includes(q));
   const sm = Object.fromEntries(list.map(p => [p.id, summary(p.id)]));
   list.sort((a,b) => S.sort === "score" ? ((scoreOf(b.id).overall ?? -1) - (scoreOf(a.id).overall ?? -1)) || byNew(a,b) : S.sort === "top" ? (sm[b.id].up - sm[a.id].up) || (sm[b.id].pct - sm[a.id].pct)
-    : S.sort === "need" ? (sm[a.id].n - sm[b.id].n) || byNew(a,b) : byNew(a,b));
+    : S.sort === "need" ? (sm[a.id].n - sm[b.id].n) || byNew(a,b)
+    : S.sort === "pumasi" ? (ptsOf(b.owner_id) - ptsOf(a.owner_id)) || byNew(a,b)
+    : S.sort === "updated" ? (new Date(lastUpdateOf(b.id)?.created_at || b.created_at) - new Date(lastUpdateOf(a.id)?.created_at || a.created_at)) : byNew(a,b));
   const cnt = $("#count"); if (cnt) cnt.textContent = S.loaded ? `작품 ${list.length}개` : "";
   if (!S.loaded){ g.className = ""; g.append(h("div",{class:"empty"},"불러오는 중이에요…")); return; }
   if (!list.length){ g.className = ""; g.append(h("div",{class:"empty"}, q || S.tag ? "조건에 맞는 작품이 없어요. 다른 검색어나 카테고리를 골라 보세요." : "이 카테고리에는 아직 작품이 없어요. ", h("a",{href:"#/upload"},"작품 올리기"))); return; }
@@ -738,6 +776,13 @@ async function renderEdit(m, id){
     if (!cur.includes(t) && cur.length < 6){ cur.push(t); tagIn.value = cur.join(", "); }
   }}, "+"+t)));
   const plats = h("div",{class:"checks"}, PLATFORMS.map((x,i) => h("label",null, h("input",{type:"checkbox", id:"pl"+i, checked:arr(p.platforms).includes(x)}), x)));
+  const pick = (name, list, cur) => h("div",{class:"checks pick3"}, list.map((x,i) => {
+    const cb = h("input",{type:"checkbox", name, value:x, checked:arr(cur).includes(x)});
+    cb.addEventListener("change", () => { const on = [...document.querySelectorAll(`input[name="${name}"]:checked`)]; if (on.length > 3){ cb.checked = false; toast("3개까지 고를 수 있어요"); } });
+    return h("label",null, cb, x);
+  }));
+  const picked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value).slice(0,3);
+  const useBox = pick("e-use", USE_CASES, p.use_cases), audBox = pick("e-aud", AUDIENCES, p.audiences);
   const kindSel = h("select",{id:"e-kind"}, Object.entries(KINDS).map(([k,l]) => h("option",{value:k, selected:p.kind===k}, l)));
   const pf = h("div",{class:"two", hidden:p.kind !== "portfolio"},
     field("e-school","학교·과정", h("input",{type:"text", id:"e-school", maxlength:"60", value:p.school||""})),
@@ -757,7 +802,9 @@ async function renderEdit(m, id){
     field("e-tagline","한 줄 소개", h("input",{type:"text", id:"e-tagline", maxlength:"120", value:p.tagline||"", placeholder:"캡슐과 배너에 보이는 짧은 소개"})),
     field("e-link","플레이·테스트 링크", h("input",{type:"url", id:"e-link", value:p.link})),
     field("e-mission","테스터에게 부탁하는 미션", h("input",{type:"text", id:"e-mission", maxlength:"160", value:p.mission||"", placeholder:"예: 1스테이지를 깨고 상점까지 가 보기"}), "미션이 있으면 리뷰가 훨씬 구체적이 돼요."),
-    h("div",{class:"field"}, h("label",{for:"e-tags"},"태그"), tagIn, sugg),
+    h("div",{class:"field"}, h("span",{class:"legend"},"용도 (최대 3개)"), useBox, h("small",null,"정해진 분류라서 둘러보기 필터와 AI 검색에 그대로 쓰여요.")),
+    h("div",{class:"field"}, h("span",{class:"legend"},"누구를 위한 작품인가요? (최대 3개)"), audBox),
+    h("div",{class:"field"}, h("label",{for:"e-tags"},"자유 태그"), tagIn, sugg),
     h("div",{class:"field"}, h("span",{class:"legend"},"플랫폼"), plats),
     field("e-desc","이 작품에 대하여", h("textarea",{id:"e-desc", maxlength:"3000", placeholder:"만든 이유, 조작법, 특히 의견이 궁금한 부분"}, p.description||"")),
     field("e-cover","대표 이미지 바꾸기", coverIn),
@@ -778,7 +825,7 @@ async function renderEdit(m, id){
       const k = v("e-kind");
       const body = { kind:k, title:v("e-title"), link, tagline:v("e-tagline")||null, mission:v("e-mission")||null, description:v("e-desc")||null,
         tags: v("e-tags").split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean).slice(0,6).map(s=>s.slice(0,20)),
-        platforms: PLATFORMS.filter((x,i) => $("#pl"+i).checked), cover_path:coverPath, shot_paths:shots,
+        platforms: PLATFORMS.filter((x,i) => $("#pl"+i).checked), use_cases:picked("e-use"), audiences:picked("e-aud"), cover_path:coverPath, shot_paths:shots,
         school: k === "portfolio" ? (v("e-school")||null) : null, major: k === "portfolio" ? (v("e-major")||null) : null };
       const { data, error } = await sb.from("projects").update(body).eq("id", p.id).select("*").single();
       if (error) throw error;
@@ -841,6 +888,20 @@ async function renderProject(m, id){
   add("크리에이터", h("a",{href:"#/u/"+p.owner_id, style:"font-weight:600"}, nameOf(p.owner_id)));
   if (p.kind === "portfolio"){ add("학교·과정", str(p.school,60)); add("전공·역할", str(p.major,60)); }
   add("플랫폼", arr(p.platforms).join(" · "));
+  const chipLinks = (list, key) => arr(list).length ? h("span",{class:"chiplinks"}, arr(list).map(x => { const a = h("a",{class:"tag-l", href:"#/browse"}, x); a.addEventListener("click", e => { e.preventDefault(); goBrowse({[key]:x}); }); return a; })) : null;
+  add("용도", chipLinks(p.use_cases, "use"));
+  add("대상", chipLinks(p.audiences, "aud"));
+  if (isPublic(p)){
+    const scx = scoreOf(p.id);
+    setJsonLd({"@context":"https://schema.org", "@type": p.kind === "game" ? "VideoGame" : "SoftwareApplication",
+      name:p.title, description:p.tagline || undefined, url:shortUrl(p), sameAs:safeUrl(p.link) || undefined,
+      applicationCategory: arr(p.use_cases).join(", ") || KINDS[kindOf(p)], operatingSystem: arr(p.platforms).join(", ") || undefined,
+      audience: arr(p.audiences).length ? {"@type":"Audience", audienceType: arr(p.audiences).join(", ")} : undefined,
+      keywords: arr(p.tags).join(", ") || undefined, image: p.cover_path ? mediaUrl(p.cover_path) : undefined,
+      author:{"@type":"Person", name: S.profiles[p.owner_id]?.display_name || "크리에이터"}, datePublished:p.created_at,
+      offers:{"@type":"Offer", price:"0", priceCurrency:"KRW"},
+      aggregateRating: scx.count ? {"@type":"AggregateRating", ratingValue:scx.overall.toFixed(1), bestRating:"10", worstRating:"1", ratingCount:scx.count} : undefined });
+  }
   if (p.slug && isPublic(p)) add("짧은 주소", h("button",{class:"linkbtn", type:"button", onclick:async () => { try{ await navigator.clipboard.writeText(shortUrl(p)); toast("짧은 주소를 복사했어요"); }catch(e){ toast(shortUrl(p)); } }}, shortUrl(p).replace(/^https?:\/\//,"")));
   const sm = summary(p.id);
   const revBox = h("div",{class:"form", style:"gap:12px"});
@@ -892,8 +953,9 @@ async function renderProject(m, id){
           revBox)),
       h("aside",{class:"pp-side"},
         h("section",{class:"block"}, h("h2",null,"업데이트 노트"),
-          maker ? updateForm(p, reload) : null,
+          maker ? updateForm(p, reload, reviews) : null,
           updates.length ? h("div",{class:"form", style:"gap:10px"}, updates.map(u => h("div",{class:"upd"}, h("b",null, str(u.title,80)), h("small",{class:"num"}, date(u.created_at)), u.body ? h("p",null, str(u.body,1500)) : null,
+            arr(u.review_ids).length ? h("small",{class:"applied"}, `🛠 리뷰 ${arr(u.review_ids).length}개를 반영했어요`) : null,
             maker || isAdmin() ? h("button",{class:"textlink", type:"button", onclick:async () => { const { error } = await sb.from("updates").delete().eq("id", u.id); if (error) toast(errMsg(error)); else reload(); }},"삭제") : null))) : h("p",{class:"note"},"아직 업데이트 노트가 없어요.")),
         ownerTools(p),
         maker ? null : h("div",null, h("button",{class:"textlink", type:"button", onclick:() => openReport("project", p.id)},"이 작품 신고하기")))),
@@ -925,7 +987,9 @@ function reviewCard(r, p, helpful, redraw){
   if (isAdmin()) foot.append(h("button",{class:"textlink", type:"button", onclick:async () => { const { error } = await sb.rpc("admin_set_review_hidden", {r_id:r.id, p_hidden:!r.hidden}); if (error) toast(errMsg(error)); else { toast(r.hidden ? "리뷰를 다시 보이게 했어요" : "리뷰를 숨겼어요"); route(); } }}, r.hidden ? "숨김 해제" : "숨기기(관리자)"));
   return h("article",{class:"rv"},
     h("div",{class:"rv-who"}, h("a",{href:"#/u/"+r.author_id, style:"font-weight:600"}, nameOf(r.author_id)), h("span",{class:"num", style:"color:var(--muted)"}, date(r.created_at)),
-      r.mission_done ? h("span",{style:"color:var(--pos)"},"✓ 미션 완료") : null, r.hidden ? h("span",{class:"hiddenmark"},"숨김") : null),
+      r.mission_done ? h("span",{style:"color:var(--pos)"},"✓ 미션 완료") : null,
+      r.applied_at ? h("span",{class:"applied", title:"메이커가 이 피드백을 반영해 업데이트했어요"},"🛠 반영됨") : null,
+      pointsBadge(r.author_id), r.hidden ? h("span",{class:"hiddenmark"},"숨김") : null),
     h("div",{class:"rv-main"},
       h("div",{class:"rv-verdict " + (r.recommend ? "up" : "down")}, h("span",{class:"ic","aria-hidden":"true"}, r.recommend ? "👍" : "👎"), r.recommend ? "추천" : "비추천"),
       h("p",null, str(r.body,800)),
@@ -964,6 +1028,7 @@ function reviewForm(p, mine, done){
   const del = mine ? h("button",{class:"textlink", type:"button", onclick:async () => { const { error } = await sb.from("reviews").delete().eq("id", mine.id); if (error) return toast(errMsg(error)); await refreshScore(p.id); toast("리뷰를 지웠어요"); done(); }},"리뷰 지우기") : null;
   const form = h("form",{class:"panel form", novalidate:true},
     h("b",null, mine ? "내 리뷰 (고칠 수 있어요)" : "이 작품을 추천하나요?"),
+    mine ? null : h("p",{class:"fine pts-hint"}, p.mission ? "🤝 미션을 해 보고 '막힌 곳'이나 '바뀌면 좋겠어요'를 채우면 3P, 메이커가 반영하면 5P를 더 받아요. 포인트가 높을수록 내 작품이 노미니 위쪽에 보여요." : "🤝 리뷰를 남기면 품앗이 포인트를 받아요. 포인트가 높을수록 내 작품이 노미니 위쪽에 보여요."),
     h("div",{class:"vote", role:"group","aria-label":"추천 여부"}, upB, dnB),
     body, scoresUI, more, err, h("div",{style:"display:flex;gap:14px;align-items:center"}, btn, del));
   form.addEventListener("submit", async ev => {
@@ -980,20 +1045,24 @@ function reviewForm(p, mine, done){
   });
   return form;
 }
-function updateForm(p, done){
+function updateForm(p, done, reviews){
   const t = h("input",{type:"text", id:"up-t", maxlength:"80", placeholder:"예: v0.2 – 튜토리얼 추가"});
   const b = h("textarea",{id:"up-b", maxlength:"1500", placeholder:"리뷰를 보고 무엇을 고쳤는지 적어 주세요"});
   const err = h("p",{class:"err", role:"alert"});
   const btn = h("button",{class:"btn small primary", type:"submit"},"업데이트 노트 올리기");
+  const cand = arr(reviews).filter(r => !r.hidden && !r.applied_at && r.author_id !== S.user?.id);
+  const fbPick = cand.length ? h("details",{class:"more"}, h("summary",null,`이번에 반영한 피드백 고르기 (${cand.length})`),
+    h("div",{class:"fb-pick"}, cand.map(r => h("label",{class:"check"}, h("input",{type:"checkbox", name:"up-rv", value:r.id}),
+      h("span",null, h("b",null, nameOf(r.author_id)), " · ", str(r.suggestion || r.stuck || r.body, 70)))))) : null;
   const f = h("form",{class:"panel form", novalidate:true, style:"padding:14px;gap:10px"},
-    field("up-t","새 업데이트", t), b, h("p",{class:"fine"},"찜한 사람들에게 알림이 가요."), err, h("div",null,btn));
+    field("up-t","새 업데이트", t), b, fbPick, h("p",{class:"fine"},"찜한 사람들과, 반영한 피드백을 쓴 사람들에게 알림이 가요."), err, h("div",null,btn));
   f.addEventListener("submit", async ev => {
     ev.preventDefault(); err.textContent = "";
     if (!t.value.trim()) return err.textContent = "제목을 적어 주세요.";
     btn.disabled = true;
-    const { error } = await sb.from("updates").insert({project_id:p.id, author_id:S.user.id, title:t.value.trim(), body:b.value.trim()||null});
+    const { error } = await sb.from("updates").insert({project_id:p.id, author_id:S.user.id, title:t.value.trim(), body:b.value.trim()||null, review_ids:[...f.querySelectorAll('input[name="up-rv"]:checked')].map(x => x.value).slice(0,20)});
     if (error){ btn.disabled = false; return err.textContent = errMsg(error); }
-    toast("업데이트 노트를 올렸어요"); done();
+    toast("업데이트 노트를 올렸어요. 반영한 피드백을 쓴 분들께 알림이 갔어요"); loadPoints().catch(() => {}); done();
   });
   return f;
 }
@@ -1147,6 +1216,8 @@ function renderGuide(m){
     ["광고 수익을 나눠 주나요?","준비 중이에요. 메이커와 수익을 나누는 방식을 검토하고 있어요. 확정되면 공지와 알림으로 알려 드릴게요."],
     ["점수는 어떻게 매겨지나요?","리뷰를 쓸 때 디자인·사용성·창의성·완성도를 각각 1~10점으로 매길 수 있어요. 네 항목 평균이 작품의 평균 점수가 되고, 점수가 높은 작품은 '높은 점수'와 '오늘의 프로토타입' 후보가 돼요."],
     ["오늘의 프로토타입은 어떻게 뽑나요?","운영자가 점수와 리뷰, 완성도를 보고 매일 한 작품을 골라 홈 맨 위에 소개해요. 선정되면 메이커에게 알림이 가요."],
+    ["품앗이 포인트는 뭔가요?","다른 사람 작품에 피드백을 남기면 받는 포인트예요. 한 줄 리뷰 1P, 미션을 해 보고 막힌 곳이나 개선 제안까지 쓴 미션 피드백 3P, 내 리뷰가 '도움이 됨'을 받으면 1P, 메이커가 업데이트에 반영하면 5P예요. 포인트가 높은 메이커의 작품은 노미니와 홈에서 먼저 보여요. 내 작품에 쓴 리뷰는 포인트가 없어요."],
+    ["용도·대상은 왜 골라야 하나요?","정해진 목록에서 고르면 둘러보기 필터에 바로 잡히고, AI 검색(ChatGPT·Claude 등)이 작품을 이해하기도 쉬워져요. '직장인을 위한 힐링 앱'처럼 물었을 때 내 작품이 추천될 수 있어요."],
     ["돈이 드나요?","등록, 리뷰, 30일 통계는 모두 무료예요. 빠른 심사·추천 노출 같은 선택 옵션은 '메이커 플랜'에서 사전 신청을 받고 있어요."]
   ];
   m.append(h("p",{class:"eyebrow"},"가이드"), h("h2",{style:"font-size:26px;margin-bottom:6px"},"프로토타입은 이렇게 써요"),
@@ -1164,7 +1235,7 @@ async function renderUser(m, uid){
   const total = works.reduce((s,p) => s + (Number(S.scores[p.id]?.review_count)||0), 0);
   m.append(h("div",{style:"display:flex;gap:14px;align-items:center;margin-bottom:18px"},
       h("div",{class:"avatar", style:"width:64px;height:64px;font-size:24px;cursor:default"}, pr.avatar_url ? h("img",{src:pr.avatar_url, alt:"", referrerpolicy:"no-referrer"}) : str(pr.display_name,1)),
-      h("div",null, h("p",{class:"eyebrow", style:"margin:0"},"크리에이터"), h("h2",{style:"font-size:24px"}, nameOf(uid)), h("p",{class:"note num"}, `작품 ${works.length}개 · 받은 리뷰 ${total}개`))),
+      h("div",null, h("p",{class:"eyebrow", style:"margin:0"},"크리에이터"), h("h2",{style:"font-size:24px"}, nameOf(uid)), h("p",{class:"note num"}, `작품 ${works.length}개 · 받은 리뷰 ${total}개`, ptsOf(uid) ? ` · 🤝 품앗이 ${ptsOf(uid)}P (미션 피드백 ${S.points[uid].mission_count} · 반영됨 ${S.points[uid].applied_count})` : ""))),
     pr.bio ? h("p",{class:"desc", style:"margin-bottom:18px"}, str(pr.bio,300)) : null,
     works.length ? h("div",{class:"grid"}, works.map(capsule)) : h("div",{class:"empty"},"공개된 작품이 없어요."));
 }
@@ -1331,5 +1402,5 @@ window.addEventListener("hashchange", route);
   route();
   try{ await loadProjects(); setStatus(""); }
   catch(e){ console.error(e); setStatus("작품을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요."); S.loaded = true; }
-  if (["home","browse"].includes(S.route.name)) route(); else renderCatbar();
+  if (["home","browse","nominees","creators"].includes(S.route.name)) route(); else renderCatbar();
 })();

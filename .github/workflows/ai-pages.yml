@@ -1,0 +1,37 @@
+name: AI가 읽는 페이지 만들기
+
+# 작품이 바뀌어도 llms.txt · sitemap.xml · 작품별 소개 페이지가 따라오도록 3시간마다 다시 만들어요.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  push:
+    branches: [main]
+    paths: ["scripts/build-static.mjs", "config.js", ".github/workflows/ai-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-static.mjs
+      - name: 바뀐 게 있으면 저장
+        run: |
+          git add -A llms.txt sitemap.xml api p a
+          if git diff --cached --quiet -- . ':(exclude)llms.txt' ':(exclude)api/projects.json'; then
+            echo "작품 내용은 그대로예요"; exit 0
+          fi
+          git config user.name "prototype-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "AI가 읽는 페이지 갱신"
+          git push
