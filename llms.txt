@@ -7,7 +7,7 @@
 - 분류: 용도(돈·정산, 소셜·모임, 힐링·마음챙김), 대상(학생, 직장인, 유학생·외국인 등), 플랫폼.
 - 사람이 보는 스토어: https://rladusgml190-debug.github.io/prototype/
 - 기계가 읽는 공개 데이터(JSON): https://rladusgml190-debug.github.io/prototype/api/projects.json
-- 마지막 갱신: 2026-12-17 01:47 UTC · 공개 작품 3개
+- 마지막 갱신: 2026-12-18 05:21 UTC · 공개 작품 3개
 
 ## 돈·정산
 
