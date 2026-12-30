@@ -30,7 +30,7 @@ input:focus{border-color:var(--blue)}input.num{text-align:right}a{color:var(--li
 .show{height:244px;position:relative;margin-inline:calc(-1*var(--gut));overflow:clip;pointer-events:none}.show .paper{position:absolute;inset:24px auto auto 50%;width:340px;transform:translateX(-50%) rotate(-4deg);box-shadow:0 2px 3px #0005,0 24px 40px #06173f88;border-radius:2px}
 .show .paper.b{transform:translateX(-46%) translateY(14px) rotate(5deg)}
 .in{display:grid;gap:10px;align-content:end}.in button{border:0;min-height:54px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;color:#191919}
-.in .k{background:#fee500}.in .n{background:#03a84e;color:#fff}.in .o{background:#fff}.in p{font-size:14px;margin:4px 0 0;text-align:center}
+.in .k{background:#fee500}.in .n{background:#03a84e;color:#fff}.in .o{background:#fff}.in a{color:inherit}.in p{font-size:14px;margin:4px 0 0;text-align:center}
 .ad{background:var(--field);color:var(--mute);border:1px dashed var(--mute);height:72px;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:8px;margin:24px 0 0;gap:8px}
 #login .ad{margin:0 var(--gut) max(16px,env(safe-area-inset-bottom,0px));background:#163b97;color:#dbe5ff;border-color:#8fa9ec}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:64px;gap:28px 64px}.hero .t{grid-column:2;grid-row:2}.show{grid-column:1;grid-row:1/-1;align-self:center;height:520px;margin:0;overflow:visible}.show .paper{width:470px}.in{grid-column:2;grid-row:3}.hero h1{font-size:50px}}
@@ -101,7 +101,7 @@ main{padding:6px var(--gut) 120px}
 <section id="v-issue"></section>
 <section id="v-history"><div class="row sp"><h2 style="margin:0">내역</h2><button id="csv" hidden>엑셀용 장부 받기</button></div><div class="g" style="margin:16px 0"><label>기간<select id="b-per"></select></label><label>찾기<input id="b-q" placeholder="거래처, 품목" type="search"></label></div><div class="tot" id="tot"></div><div class="list" id="boxlist"></div></section>
 <section id="v-clients"><div class="two"><div><h2 id="ct">거래처 추가</h2><div id="cform"></div></div><div><h2>저장한 거래처</h2><div class="list" id="clist"></div></div></div></section>
-<section id="v-me"><div class="two"><div><h2 id="bt">사업장 추가</h2><div id="bform"></div></div><div><h2>내 사업장</h2><div class="list" id="blist"></div><h3>국세청 바로 발행</h3><p style="margin:0">준비 중이에요. 지금은 홈택스에 값을 옮겨 발행해요.</p><h3>계정</h3><p id="who" style="margin:0 0 10px"></p><button id="out">로그아웃</button></div></div></section>
+<section id="v-me"><div class="two"><div><h2 id="bt">사업장 추가</h2><div id="bform"></div></div><div><h2>내 사업장</h2><div class="list" id="blist"></div><h3>국세청 바로 발행</h3><p style="margin:0">준비 중이에요. 지금은 홈택스에 값을 옮겨 발행해요.</p><h3>계정</h3><p id="who" style="margin:0 0 10px"></p><button id="out">로그아웃</button><div id="acct" hidden><p class="note" style="margin-top:18px"><a href="terms.html">이용약관</a> · <a href="privacy.html">개인정보처리방침</a></p><div class="row"><button class="txt danger" id="wipe">내 자료 모두 지우기</button><button class="txt danger" id="leave">회원 탈퇴</button></div><div id="sure" class="setup" hidden><p id="sure-t" style="margin:0 0 12px"></p><div class="row"><button id="sure-y" class="danger">지우기</button><button id="sure-n">그만두기</button></div></div></div></div></div></section>
 </main>
 <div class="bar" id="bar" hidden><div><button id="prev">이전</button><button class="go" id="next">다음</button></div></div></div>
 <div id="toast" role="status" hidden></div>
@@ -285,15 +285,20 @@ async function live_site(){const lib=()=>new Promise((y,n)=>{if(window.supabase)
  try{await lib()}catch{return buttons([],'로그인을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
  const sb=window.supabase.createClient(CFG.URL,CFG.KEY,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  let ext={google:true};try{const r=await fetch(CFG.URL+'/auth/v1/settings',{headers:{apikey:CFG.KEY}});if(r.ok)ext=(await r.json()).external||ext}catch{}
- buttons(ALL.filter(([p])=>ext[p]===true),'로그인하면 내 사업장과 계산서를 저장할 수 있어요.');
- $('in').onclick=async e=>{const p=e.target.dataset.p;if(!p)return;const{error}=await sb.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin+location.pathname}});if(error)toast('로그인을 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요')};
+ buttons(ALL.filter(([p])=>ext[p]===true),'시작하면 <a href="terms.html">이용약관</a>과 <a href="privacy.html">개인정보처리방침</a>에 동의하는 것으로 봐요.');
+ $('in').onclick=async e=>{const p=e.target.dataset.p;if(!p)return;LS.set('gyesan-login',Date.now());const{error}=await sb.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin+location.pathname}});if(error)toast('로그인을 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요')};
  $('out').onclick=()=>sb.auth.signOut();dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}};
+ $('acct').hidden=false;const sure=(t,f)=>{$('sure-t').textContent=t;$('sure').hidden=false;$('sure-y').onclick=async()=>{$('sure-y').disabled=true;try{await f()}catch{toast('지우지 못했어요. 잠시 뒤 다시 눌러 주세요')}$('sure-y').disabled=false;$('sure').hidden=true}};$('sure-n').onclick=()=>$('sure').hidden=true;
+ $('wipe').onclick=()=>sure('사업장, 거래처, 계산서가 모두 지워지고 되돌릴 수 없어요.',async()=>{ok(await sb.from('tax_items').delete().eq('user_id',me));for(const k in store)store[k]={};ed.clients=ed.suppliers=null;inv=fresh();step=1;fill();pform('clients');pform('suppliers');draw();toast('모두 지웠어요')});
+ $('leave').onclick=()=>sure('계정과 이 앱의 자료가 모두 지워지고 되돌릴 수 없어요. 프로토타입과 같은 계정이라 그곳에 올린 작품과 리뷰도 함께 지워져요.',async()=>{ok(await sb.rpc('delete_my_account'));await sb.auth.signOut({scope:'local'})});
+ // 새 계정은 프로토타입 공개 프로필에 이름과 사진이 들어가요. 이 앱으로 처음 가입한 사람은 바로 가려요.
+ const hide=async u=>{const t=+LS.get('gyesan-login');LS.set('gyesan-login',null);if(t&&Date.parse(u.created_at)>t-6e4)await sb.from('profiles').update({display_name:'회원',avatar_url:null}).eq('id',u.id)};
  let me=null;const ok=r=>{if(r.error)throw r.error;return r};
  be={put:async(k,id,data)=>ok(await sb.from('tax_items').upsert({user_id:me,kind:k,id,data,updated_at:new Date().toISOString()})),del:async(k,id)=>ok(await sb.from('tax_items').delete().eq('user_id',me).eq('kind',k).eq('id',id))};
  const enter=async u=>{if((u?.id||null)===me)return;const had=me;me=u?.id||null;for(const k in store){store[k]={};loaded[k]=false}
   // 한 기기를 둘이 써도 앞사람이 쓰던 내용이 보이지 않게 지워요
   if(had||(u&&LS.get('gyesan-user')!=u.id)){LS.set(KEY,null);inv=fresh();step=1}if(!u){LS.set('gyesan-user',null);fill();draw();return gate(false)}
-  LS.set('gyesan-user',u.id);fill();gate(true,u.email||'로그인했어요');const o={suppliers:{},clients:{},invoices:{}};
+  LS.set('gyesan-user',u.id);hide(u).then(()=>{},()=>{});ed.clients=ed.suppliers=null;pform('clients');pform('suppliers');fill();gate(true,u.email||'로그인했어요');const o={suppliers:{},clients:{},invoices:{}};
   try{for(let f=0;;f+=1000){const{data}=ok(await sb.from('tax_items').select('kind,id,data').eq('user_id',u.id).order('kind').order('id').range(f,f+999));if(me!=u.id)return;for(const r of data)if(o[r.kind])o[r.kind][r.id]=r.data;if(data.length<1000)break}for(const k in o)got(k,o[k]);stat('')}catch{stat('저장된 내용을 불러오지 못했어요. 페이지를 다시 열어 주세요.')}};
  sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>enter(s?.user||null),0))}
 fill();pform('clients');pform('suppliers');draw();
