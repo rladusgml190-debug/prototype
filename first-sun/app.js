@@ -171,42 +171,61 @@ async function rpc(fn,args={}){
   const r=await fetch(DB+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_dev:dev,...args})});
   const j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||'net');return j}
 let wishes=[],total=0,at=0;
-const spot=id=>{let h=7;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;return{x:(h%1009)/1009-.5,z:((h>>>9)%997)/997,a:(h>>>5)%628/100}};
+const spot=id=>{let h=7;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;return{u:(h%1009)/1009-.5,z:((h>>>9)%997)/997,a:(h>>>5)%628/100}};
+const LAMP=new Image();LAMP.src='art/lantern.webp';
 async function load(){try{const j=await rpc('fs_feed');wishes=j.wishes.map(w=>({...w,...spot(w.id),born:0}));total=j.total}catch{wishes=[];total=0}label()}
 function label(){$('others').hidden=!wishes.length;$('others').textContent=`바다에 뜬 소원 ${total.toLocaleString()}개 보기`}
+// 등불 하나하나가 바다 위 실제 자리(가로 X, 거리 Z)에 있어서 물결 높이와 기울기를 그대로 타요
+const canSee=()=>view==='home'||view==='done'||view==='sea2';
+function place3d(w,t){
+  const born=w.born?Math.min(1,(performance.now()-w.born)/7000):1,e=born*(2-born);
+  const far=14+42*(w.mine?.09+w.z*.10:w.z**1.5),Z=w.born?6.2+(far-6.2)*e:far+Math.sin(t*.05+w.a)*.5;
+  const half=Z/1.7*Math.min(.5*innerWidth/Math.min(innerWidth,innerHeight),.9)*.90;
+  const X=(w.born?w.u*e:w.u)*2*half+Math.sin(t*.11+w.a)*.28+Math.sin(t*.043+w.a*2)*.35;
+  return[X,Z]}
 function lanterns(){
-  if(!wishes.length||view==='pray'||view==='write')return;
-  const W=innerWidth,H=innerHeight,m=Math.min(W,H),hy=Scene.horizon(),t=Scene.still?0:performance.now()/1000;
-  const dim=(view==='done'?.75:1);
-  lx.globalCompositeOperation='lighter';
-  const cur=view==='sea2'?wishes[at]:null;
-  for(const w of[...wishes].sort((a,b)=>a.z-b.z)){
-    const age=w.born?Math.min(1,(performance.now()-w.born)/5000):1,z=w.born?1-(1-w.z*.6)*(age*age*(3-2*age)):w.z;
-    const d=z**1.7,on=w===cur,y=hy+m*(.018+(view==='home'?.23:.36)*d)+Math.sin(t*.9+w.a)*(.4+2.4*d);
-    const x=W/2+(w.born?w.x*age:w.x)*W*(.94+.1*d)+Math.sin(t*.13+w.a)*6,s=1.3+7*d+(on?2.5:0),a=(on?1:.72+.18*Math.sin(t*2.1+w.a*3))*dim;
-    const g=lx.createRadialGradient(x,y,0,x,y,s*(on?8:5));g.addColorStop(0,`rgba(255,168,72,${.55*a})`);g.addColorStop(.3,`rgba(255,120,40,${.18*a})`);g.addColorStop(1,'rgba(255,100,30,0)');
-    lx.fillStyle=g;lx.beginPath();lx.arc(x,y,s*(on?8:5),0,7);lx.fill();
-    // 물에 비친 빛
-    for(let i=1;i<7;i++){const k=i/7,wob=Math.sin(t*2.3+i*1.7+w.a)*s*.45*k;lx.fillStyle=`rgba(255,150,64,${.34*(1-k)*a})`;lx.beginPath();lx.ellipse(x+wob,y+s*(1+i*.95),s*(.85-.4*k),s*.22,0,0,7);lx.fill()}
-    // 종이 등
-    const b=lx.createLinearGradient(0,y-s*1.5,0,y+s*.5);b.addColorStop(0,`rgba(255,176,92,${.75*a})`);b.addColorStop(.65,`rgba(255,232,180,${a})`);b.addColorStop(1,`rgba(255,150,60,${a})`);
-    lx.fillStyle=b;lx.beginPath();lx.moveTo(x-s*.62,y+s*.4);lx.lineTo(x-s*.78,y-s*1.3);lx.quadraticCurveTo(x,y-s*1.6,x+s*.78,y-s*1.3);lx.lineTo(x+s*.62,y+s*.4);lx.closePath();lx.fill();
+  for(const w of wishes)w.at=null;
+  if(!wishes.length||!canSee())return;
+  const t=Scene.still?0:performance.now()/1000,cur=view==='sea2'?wishes[at]:null,day=Math.min(1,Scene.sun*1.2);
+  const L=wishes.map(w=>{const[X,Z]=place3d(w,t);return{w,Z,p:Scene.float(X,Z)}}).sort((a,b)=>b.Z-a.Z);
+  for(const{w,p}of L){
+    const on=w===cur,S=Math.max(9,p.s*.62)*(on?1.25:1),flick=.9+.07*Math.sin(t*7+w.a*9)+.05*Math.sin(t*11.3+w.a*4),x=p.x,y=p.y;
+    w.at=[x,y-S*.5,S];
+    const tilt=Math.max(-.32,Math.min(.32,p.tilt*1.5))+Math.sin(t*1.3+w.a)*.025;
+    lx.globalCompositeOperation='lighter';
+    const G=(gx,gy,r,a)=>{const g=lx.createRadialGradient(gx,gy,0,gx,gy,r);g.addColorStop(0,`rgba(255,160,70,${a})`);g.addColorStop(.35,`rgba(255,112,36,${a*.32})`);g.addColorStop(1,'rgba(255,90,20,0)');lx.fillStyle=g;lx.beginPath();lx.arc(gx,gy,r,0,7);lx.fill()};
+    G(x,y-S*.45,S*(on?3.4:2.3),(on?.62:.40)*flick*(1-.55*day));
+    // 물에 비친 불빛: 물결에 따라 끊어지고 흔들려요
+    for(let i=0;i<9;i++){const k=i/9,wob=Math.sin(t*2.1+i*1.9+w.a)*S*.16*(.4+k)+tilt*S*k*.8;
+      lx.fillStyle=`rgba(255,${158-46*k|0},${74-34*k|0},${(.42*(1-k)*(.65+.35*Math.sin(t*3.1+i*2.3+w.a)))*flick*(1-.4*day)})`;lx.beginPath();lx.ellipse(x+wob,y+S*(.10+i*.15),S*(.36-.20*k),S*.045,0,0,7);lx.fill()}
+    lx.globalCompositeOperation='source-over';
+    if(LAMP.complete&&LAMP.naturalWidth){lx.save();lx.translate(x,y);lx.rotate(tilt);lx.globalAlpha=Math.min(1,.90+.1*flick);const h=S*1.62;lx.drawImage(LAMP,-h/2,-h*.86,h,h);lx.restore();
+      // 앞쪽 물결이 바닥을 살짝 적셔요
+      lx.fillStyle=`rgba(${20+60*day|0},${22+46*day|0},${44+30*day|0},.55)`;lx.beginPath();lx.ellipse(x,y+S*.17,S*.52,S*.075,tilt*.5,0,7);lx.fill()}
   }
-  lx.globalCompositeOperation='source-over';
 }
+// 등불을 누르면 그 소원이 열려요
+function lampAt(x,y){let best=null,bd=1e9;for(const w of wishes)if(w.at){const d=Math.hypot(w.at[0]-x,(w.at[1]-y)*.9)-w.at[2]*.4;if(d<bd){bd=d;best=w}}return bd<26?best:null}
+addEventListener('click',e=>{
+  if(!canSee()||$('card').open||e.target.closest('button,input,textarea,label,a,dialog'))return;
+  const w=lampAt(e.clientX,e.clientY);if(!w)return;
+  at=wishes.indexOf(w);if(view!=='sea2'){from=view;show('sea2')}drawWish()});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')document.body.style.cursor=canSee()&&!$('card').open&&lampAt(e.clientX,e.clientY)?'pointer':''});
 function drawWish(){
-  const w=wishes[at];if(!w){show('home');label();return}
+  const w=wishes[at];if(!w){$('close2').onclick();return}
   $('oPlace').textContent=placeName(w.place)+(w.mine?'에서 띄운 내 소원':'에서 띄운 소원');$('oWish').textContent=w.body;
   $('oCount').textContent=w.prayers?`${w.prayers}명이 함께 빌었어요`:'아직 함께 빈 사람이 없어요';
   $('pray2').textContent=w.prayed?'함께 빌었어요':'함께 빌어 주기';$('pray2').disabled=w.prayed;
   $('flag').textContent=w.mine?'내 소원 거두기':'불편한 글이에요 (신고)';$('next').disabled=wishes.length<2;
   if(w.place!==Scene.at)Scene.place(w.place)}
-$('others').onclick=()=>{at=0;show('sea2');drawWish()};
+$('others').onclick=()=>{from='home';at=0;show('sea2');drawWish()};
 const step=n=>{if(wishes.length>1){at=(at+n+wishes.length)%wishes.length;drawWish()}};
 $('next').onclick=()=>step(1);
 let sx=0,sy=0;$('sea2').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 $('sea2').addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)});
-$('close2').onclick=()=>{if(got||place.id==='sea'&&place!==here)place=PLACES[0];Scene.place(place.id);prog=0;Scene.mood('');show('home');label()};
+let from='home';
+$('close2').onclick=()=>{if(from==='done'){from='home';if(!floated)$('float').textContent='이 바다에 등불로 띄우기';Scene.place(place.id);show('done');return}
+  if(got||place.id==='sea'&&place!==here)place=PLACES[0];Scene.place(place.id);prog=0;Scene.mood('');show('home');label()};
 $('pray2').onclick=async()=>{const w=wishes[at];$('pray2').disabled=true;
   try{w.prayers=await rpc('fs_pray',{p_id:w.id});w.prayed=true}catch{toast('지금은 전하지 못했어요. 잠시 뒤에 다시 눌러 주세요')}if(wishes[at]===w)drawWish()};
 $('flag').onclick=async()=>{const w=wishes[at];$('flag').disabled=true;
@@ -215,10 +234,10 @@ $('flag').onclick=async()=>{const w=wishes[at];$('flag').disabled=true;
   catch{toast('지금은 처리하지 못했어요. 잠시 뒤에 다시 눌러 주세요')}$('flag').disabled=false};
 const WHY={personal_info:'전화번호나 링크가 있는 소원은 띄울 수 없어요',bad_words:'누군가 불편할 수 있는 말이 있어서 띄우지 않았어요',too_fast:'조금 쉬었다가 다시 띄워 주세요'};
 $('float').onclick=async()=>{const b=$('float');
-  if(floated){at=Math.max(0,wishes.findIndex(w=>w.id===floated));show('sea2');drawWish();return}
+  if(floated){from='done';at=Math.max(0,wishes.findIndex(w=>w.id===floated));show('sea2');drawWish();return}
   b.disabled=true;const w=wish,p=place.id;
   try{const id=await rpc('fs_post',{p_body:w,p_place:p});floated=id;wishes.unshift({id,body:w.replace(/\s+/g,' '),place:p,mine:true,prayers:0,prayed:false,...spot(id),born:performance.now()});total++;
-    b.textContent='바다에 뜬 소원 보기';toast('등불이 되어 바다로 나아가요')}
+    b.textContent='내 등불 보러 가기';if(view==='done'){from='done';at=0;show('sea2');drawWish()}toast('등불이 되어 바다로 나아가요. 등불을 누르면 소원이 보여요')}
   catch(e){toast(WHY[e.message]||'지금은 띄우지 못했어요. 잠시 뒤에 다시 눌러 주세요')}b.disabled=false};
 
 /* ---------- 매 프레임 ---------- */
@@ -259,7 +278,7 @@ async function makeCard(){
   const id=++shot,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');blob=null;
   try{await Promise.all([600,700,500].map(w=>document.fonts.load(w+' 40px Pretendard',wish+name+place.name+'첫해 소원2027년의:해돋이·')))}catch{}
   if(id!==shot)return;
-  let sea=!photo;if(sea){waterText();sea=Scene.paint(x,W,H)}
+  let sea=!photo;if(sea){waterText();await Scene.ready();if(id!==shot)return;sea=Scene.paint(x,W,H)}
   if(!sea){
     if(photo){const k=Math.max(W/photo.width,H/photo.height),w=photo.width*k,h=photo.height*k;x.drawImage(photo,(W-w)/2,(H-h)/2,w,h)}
     else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16294a');g.addColorStop(.42,'#f0a060');g.addColorStop(.44,'#33425c');g.addColorStop(1,'#0b1a2c');x.fillStyle=g;x.fillRect(0,0,W,H)}
@@ -301,7 +320,7 @@ $('film').onclick=async()=>{
   c.id='live';c.style.cssText='display:block;margin:0 auto 12px;max-width:100%;border-radius:16px;aspect-ratio:9/16;height:'+$('cardImg').clientHeight+'px';$('cardImg').hidden=true;$('cardImg').after(c);
   let ok=false;
   try{
-    waterText();const q=Scene.quality();
+    waterText();await Scene.ready();const q=Scene.quality();
     const shotAt=ms=>{const e=Math.min(1,Math.max(0,(ms-300)/4900)),sun=e*e*(3-2*e),tx=Math.min(1,Math.max(0,(ms-2600)/2900));
       Scene.paint(x,VW,VH,21+ms/1000,sun,tx,q);x.save();x.scale(VW/W,VW/W);caption(x);x.restore()};
     shotAt(0);
