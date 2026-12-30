@@ -1,8 +1,15 @@
 // 바다 해돋이 장면. Scene.sun(0~1)이 해의 높이예요.
 const Scene=(()=>{
 const FS=`precision highp float;
-uniform vec2 R;uniform float T,S,HZ,TX;uniform vec3 V;uniform float RED;uniform sampler2D ART,TXT;
-vec3 art(vec2 q){vec2 u=vec2((q.x+1.)*.5,(q.y+.6)/1.5);return u.x<0.||u.x>1.||u.y>1.||u.y<0.?vec3(0.):texture2D(ART,u).rgb;}
+uniform vec2 R;uniform float T,S,HZ,TX;uniform vec3 V;uniform vec4 AV;uniform sampler2D A0,A1,A2,TXT;
+// 3D 풍경 그림 (해 높이에 따라 세 장을 이어 붙여요). AV: 높이, 왼쪽·오른쪽 반사 보정, 투명도
+vec4 art(vec2 q){
+ vec2 u=vec2((q.x+1.)*.5,(q.y+.10)/(AV.x+.10));
+ if(u.x<0.||u.x>1.||u.y>1.||u.y<0.||AV.w<=0.)return vec4(0.);
+ vec4 a=S<.5?mix(texture2D(A0,u),texture2D(A1,u),smoothstep(.10,.50,S)):mix(texture2D(A1,u),texture2D(A2,u),smoothstep(.50,1.,S));
+ a.rgb=pow(a.rgb/max(a.a,.004),vec3(2.2))*a.a;
+ return a*AV.w;
+}
 float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -43,24 +50,9 @@ vec3 sky(vec2 q,float refl){
   g-=(vec2(hash(id+5.3),hash(id+9.1))-.5)*.8;
   c+=step(.86,st)*smoothstep(.055,.0,length(g))*(.15+.6*hash(id+3.7))*(1.-dawn)*smoothstep(.25,.8,h)*(1.-cl);
  }
- // 먼 풍경: 역광 실루엣에 아침 안개를 살짝
- vec3 a=art(refl<.5?q:vec2(q.x,max(q.y,.002)));
- float m=refl<.5?a.r:max(a.r,a.g);
- vec3 haze=mix(hor,mid,.35)*mix(.30,.36,day)+vec3(1.,.4,.12)*exp(-d*5.)*.10*dawn;
- c=mix(c,mix(vec3(.010,.013,.030),haze,.24*exp(-h*4.)+.07),m);
- c+=vec3(1.,.62,.28)*a.b*mix(1.5,.10,day);
+ // 물에 비친 풍경
+ if(refl>.5){vec4 a=art(vec2(q.x,max(q.y,0.)-mix(AV.y,AV.z,smoothstep(-.11,-.08,q.x))));c=c*(1.-a.a)+a.rgb*.8;}
  return c;
-}
-vec3 near(vec3 c,vec2 q){
- float g=art(q).g;if(g<.01)return c;
- vec2 to=normalize(vec2(0.,sunY()+.05)-q);
- float rim=clamp(g-art(q+to*.0045).g,0.,1.),day=smoothstep(.1,1.,S);
- float tx=.75+.5*fbm(q*90.);
- vec3 b=mix(vec3(.007,.010,.024),vec3(.030,.030,.046),day)*tx;
- b=mix(b,mix(vec3(.030,.006,.010),vec3(.150,.013,.012),day)*(.8+.2*tx)*(1.25-.85*smoothstep(-.06,.07,q.x-.315)),RED*step(.045,q.y+.05)*step(.2,q.x));
- b*=mix(.35,1.,g);
- b+=vec3(1.,.42,.15)*rim*mix(.05,.85,smoothstep(.1,.7,S))*exp(-length(q-vec2(0.,sunY()))*2.2)*1.5;
- return mix(c,b,smoothstep(0.,.3,g));
 }
 float wave(vec2 p,float o){
  float a=0.,f=.55,w=1.,s=0.,t=0.,v=.9;
@@ -118,7 +110,8 @@ void main(){
   float fog=1.-exp(-t*.0022);
   c=mix(c,sky(vec2(q.x,.004),1.),fog*.8);
  }
- c=near(c,q);
+ vec4 a=art(q);c=c*(1.-a.a)+a.rgb*.88;
+ c+=vec3(1.,.42,.14)*exp(-length(q-vec2(0.,sunY()))*7.)*.09*a.a*smoothstep(.1,.6,S);
  c*=1.12;
  c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
  c=pow(clamp(c,0.,1.),vec3(1./2.2));
@@ -129,9 +122,10 @@ void main(){
 const cv=document.getElementById('sea'),gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const o={sun:0,ok:!!gl,still};
-const tex={},put=(k,src)=>{gl.activeTexture(gl.TEXTURE0+(k==='ART'?0:1));gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)};
-let artCv=null,txtCv=null,red=0,mood=[0,0,.2];
-let loc,scale=.75,ms=16,frames=0,last=0;
+const UNITS=['A0','A1','A2','TXT'],tex={};
+const put=(k,src)=>{gl.activeTexture(gl.TEXTURE0+UNITS.indexOf(k));gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)};
+let shown=null,view=[.65,0,0],fade=0,next=null,txtCv=null,mood=[0,0,.2];
+let clock=12,loc,scale=.75,ms=16,frames=0,last=0;
 const hz=(w,h)=>-.13*h/Math.min(w,h);
 function build(){
  const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);
@@ -142,32 +136,46 @@ function build(){
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- loc={};for(const k of['R','T','S','HZ','TX','V','RED','ART','TXT'])loc[k]=gl.getUniformLocation(p,k);
- gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
- for(const[i,k]of['ART','TXT'].entries()){gl.activeTexture(gl.TEXTURE0+i);tex[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex[k]);
+ loc={};for(const k of['R','T','S','HZ','TX','V','AV','A0','A1','A2','TXT'])loc[k]=gl.getUniformLocation(p,k);
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ UNITS.forEach((k,i)=>{gl.activeTexture(gl.TEXTURE0+i);tex[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex[k]);
   for(const[a,b]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));gl.uniform1i(loc[k],i)}
- if(artCv)put('ART',artCv);if(txtCv)put('TXT',txtCv);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.uniform1i(loc[k],i)});
+ if(shown)shown.forEach((im,i)=>put('A'+i,im));if(txtCv)put('TXT',txtCv);
 }
 function draw(w,h,time,sun,tx=0,H=hz(w,h)){
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  gl.viewport(0,0,w,h);gl.uniform2f(loc.R,w,h);gl.uniform1f(loc.T,time);gl.uniform1f(loc.S,sun);gl.uniform1f(loc.HZ,H);
- gl.uniform1f(loc.TX,tx);gl.uniform1f(loc.RED,red);gl.uniform3fv(loc.V,mood);
+ gl.uniform1f(loc.TX,tx);gl.uniform4f(loc.AV,...view,fade);gl.uniform3fv(loc.V,mood);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
 const size=()=>{const d=Math.min(devicePixelRatio||1,2)*scale;return[Math.round(innerWidth*d),Math.round(innerHeight*d)]};
 // 느린 휴대폰에서는 해상도를 스스로 낮춰요
 o.frame=now=>{
  if(!o.ok||gl.isContextLost())return;
+ const dt=last?Math.min(now-last,60):16;
+ if(next){fade-=dt/220;if(fade<=0||!shown){fade=0;swap()}}else if(shown&&fade<1)fade=Math.min(1,fade+dt/450);
  if(last){ms+=(Math.min(now-last,200)-ms)*.08;if(++frames>40&&ms>27&&scale>.34){scale*=.82;frames=0;ms=16}}
  last=now;
- const[w,h]=size();draw(w,h,still?12:now/1000%3600,o.sun);
+ const[w,h]=size();draw(w,h,clock=still?12:now/1000%3600,o.sun);
 };
 o.pause=()=>{last=0};
 o.sunXY=()=>{const m=Math.min(innerWidth,innerHeight),y=-.13+.43*o.sun;
  return[innerWidth/2,innerHeight/2-(hz(innerWidth,innerHeight)+y)*m]};
+// 셰이더와 같은 물결. 등불이 실제 파도를 타게 해요
+const wave=(x,z,T,o=6)=>{let a=0,f=.55,w=1,s=0,t=0,v=.9;for(let i=0;i<o;i++){const dx=Math.sin(a),dz=Math.cos(a),q=(dx*x+dz*z)*f+T*v,e=Math.exp(Math.sin(q)-1),k=e*Math.cos(q)*w*.32;x-=dx*k;z-=dz*k;s+=e*w;t+=w;w*=.79;f*=1.21;v*=1.09;a+=2.39996}return s/t*.62};
+// 바다 위 한 점(가로 X, 거리 Z)이 화면 어디에, 얼마나 기울어 보이는지
+o.float=(X,Z)=>{const T=clock,h=wave(X,Z,T),e=.35,m=Math.min(innerWidth,innerHeight),k=1.7/Z;
+ return{x:innerWidth/2+X*k*m,y:o.horizon()-(h-2.1)*k*m,s:k*m,tilt:Math.atan((wave(X+e,Z,T)-wave(X-e,Z,T))/(2*e)),lift:h}};
 o.horizon=()=>innerHeight/2-hz(innerWidth,innerHeight)*Math.min(innerWidth,innerHeight);
-o.place=id=>{o.at=id;artCv=PLACES.art(id);red=id==='ganjeolgot'?1:0;if(o.ok&&!gl.isContextLost())put('ART',artCv)};
+// 풍경 바꾸기: 그림 세 장이 준비되면 부드럽게 넘어가요
+const cache={};
+const load=id=>cache[id]||(cache[id]=Promise.all(['dawn','rise','day'].map(async t=>{const im=new Image();im.src=`art/${id}_${t}.webp`;await im.decode();return im})).catch(e=>{delete cache[id];throw e}));
+o.place=id=>{if(!VIEW[id])id='sea';o.at=id;if(!o.ok)return;
+ load(id).then(im=>{if(o.at===id)next={im,id}}).catch(()=>{})};
+o.ready=()=>o.ok?load(o.at).catch(()=>{}):Promise.resolve();
+const swap=()=>{const{im,id}=next;next=null;shown=im;im.forEach((x,i)=>put('A'+i,x));const v=VIEW[id];view=[v.top||.65,...v.refl]};
+const settle=()=>{if(next)swap();fade=shown?1:0};
 // 소원마다 하늘이 달라요: 구름 자리, 구름 양, 노을빛
 o.mood=text=>{if(!text){mood=[0,0,.2];return}let h=2166136261;for(const ch of text)h=Math.imul(h^ch.codePointAt(0),16777619)>>>0;mood=[h%997/19,((h>>>10)%100)/100*.13-.05,((h>>>17)%100)/100]};
 o.text=k=>{txtCv=k;if(o.ok&&!gl.isContextLost())put('TXT',k)};
@@ -175,7 +183,7 @@ o.text=k=>{txtCv=k;if(o.ok&&!gl.isContextLost())put('TXT',k)};
 o.CARD_HZ=.13;
 o.paint=(ctx,w,h,time=21,sun=1,tx=1,k=1)=>{
  if(!o.ok||gl.isContextLost())return false;
- draw(Math.round(w*k),Math.round(h*k),time,sun,tx,o.CARD_HZ);ctx.drawImage(cv,0,0,w,h);return true;
+ settle();draw(Math.round(w*k),Math.round(h*k),time,sun,tx,o.CARD_HZ);ctx.drawImage(cv,0,0,w,h);return true;
 };
 o.quality=()=>Math.min(1,scale/.75);
 if(gl){try{build()}catch(e){o.ok=false;console.error(e)}
