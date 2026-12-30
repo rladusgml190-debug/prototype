@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>첫해 소원</title>
-<meta name="claude:search" content="새해 첫 해돋이를 보며 소원을 비는 휴대폰용 페이지. 동트기 전 바다에 소원을 적고 버튼을 꾹 누르면 해가 떠오르며 글씨가 빛이 되어 날아간다. 소원을 링크나 사진 한 장으로 나눌 수 있고, 해돋이 명소의 해 뜨는 시각도 보여 준다. 사실적인 바다 일출 화면, 새해 소원 카드.">
+<meta name="claude:search" content="새해 첫 해돋이를 보며 소원을 비는 휴대폰용 페이지. 동트기 전 바다에 소원을 적고 버튼을 꾹 누르면 해가 떠오르며 글씨가 빛이 되어 날아간다. 정동진, 간절곶, 호미곶 등 명소마다 풍경이 다르고, 다른 사람의 소원이 바다에 등불로 떠 있다. 소원이 물결에 새겨진 사진과 영상을 나눌 수 있다. 사실적인 바다 일출 화면, 새해 소원 카드.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070d1c">
 <meta name="description" content="소원을 적고 꾹 누르면, 바다 위로 2027년 첫 해가 떠올라요.">
@@ -31,6 +31,7 @@
     <div class="low">
       <div class="places" id="places" role="group" aria-label="해돋이 장소"></div>
       <button class="main" id="start">소원 빌기</button>
+      <button class="sub gap" id="others" hidden></button>
     </div>
   </section>
 
@@ -62,22 +63,35 @@
     <div class="low">
       <div id="mine">
         <button class="main" id="send">소원 보내기</button>
-        <div class="row"><button class="sub" id="image">사진 만들기</button><button class="sub" id="again">다시 빌기</button></div>
-        <p class="hint">소원은 따로 저장하지 않아요. 보내는 링크 안에만 담겨요.</p>
+        <button class="sub gap" id="float">이 바다에 등불로 띄우기</button>
+        <div class="row"><button class="sub" id="image">사진·영상 만들기</button><button class="sub" id="again">다시 빌기</button></div>
+        <p class="hint" id="floatHint">등불로 띄우면 이름 없이 누구나 볼 수 있어요. 띄우지 않은 소원은 어디에도 저장되지 않아요.</p>
       </div>
       <button class="main" id="reply" hidden>나도 소원 빌기</button>
+    </div>
+  </section>
+
+  <section id="sea2" hidden>
+    <div class="top"><p id="oPlace" class="title"></p><p id="oWish" class="wish" aria-live="polite"></p><p id="oCount"></p></div>
+    <div class="low">
+      <button class="main" id="pray2">함께 빌어 주기</button>
+      <div class="row"><button class="sub" id="next">다음 소원</button><button class="sub" id="close2">나가기</button></div>
+      <p class="center2"><button class="text" id="flag"></button></p>
     </div>
   </section>
 </main>
 
 <dialog id="card" aria-label="소원 사진">
-  <img id="cardImg" tabindex="-1" autofocus alt="해돋이 위에 소원이 적힌 사진">
+  <img id="cardImg" tabindex="-1" autofocus alt="물결 위에 소원이 새겨진 해돋이 사진">
+  <video id="cardVid" hidden playsinline muted loop></video>
   <p id="cardHint" class="hint"></p>
-  <label class="sub file">내가 찍은 해돋이 사진 넣기<input type="file" id="photo" accept="image/*"></label>
-  <div class="row"><button class="sub" id="cardClose">닫기</button><button class="main" id="cardShare">사진 공유하기</button></div>
+  <button class="main" id="cardShare">사진 공유하기</button>
+  <button class="sub gap" id="film">해 뜨는 영상으로 만들기</button>
+  <div class="row"><label class="sub file">내 사진 넣기<input type="file" id="photo" accept="image/*"></label><button class="sub" id="cardClose">닫기</button></div>
 </dialog>
 <p id="toast" role="status"></p>
 
+<script src="places.js"></script>
 <script src="scene.js"></script>
 <script src="app.js"></script>
 </body>

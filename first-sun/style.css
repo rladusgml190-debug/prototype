@@ -57,10 +57,21 @@ dialog::backdrop{background:#050a16b8}
 .file{display:flex;align-items:center;justify-content:center;margin-top:12px;position:relative}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 .file:focus-within{outline:3px solid var(--sun);outline-offset:3px}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translateX(-50%);width:max-content;max-width:86vw;padding:12px 20px;border-radius:24px;background:#fff;color:#16203a;font-weight:600;opacity:0;pointer-events:none;transition:opacity .3s;text-align:center}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 20px);transform:translateX(-50%);width:max-content;max-width:86vw;padding:12px 20px;border-radius:24px;background:#fff;color:#16203a;font-weight:600;opacity:0;pointer-events:none;transition:opacity .3s;text-align:center}
 #toast.on{opacity:1}
 @media(max-height:620px){#whenLabel{margin-top:10px}#when{font-size:64px}#hold{width:96px;height:96px}textarea{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 main::before{content:"";position:fixed;inset:55% 0 0;background:linear-gradient(#0a122400,#0a1224a6);pointer-events:none}
 #hold{background:#0a122466}
 #cardImg:focus{outline:0}
+
+.gap{margin-top:10px}
+.center2{text-align:center;margin-top:6px}
+.text{background:none;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;padding:0 14px}
+button:disabled{opacity:.6;cursor:default}
+#oCount{margin-top:14px;color:var(--soft)}
+#sea2 .top{padding-top:clamp(8px,5vh,56px)}
+#cardVid{display:block;margin:0 auto 12px;max-width:100%;height:min(56dvh,560px);aspect-ratio:9/16;border-radius:16px;background:#070d1c}
+.row .file{margin-top:0}
+dialog .hint{margin-bottom:12px}
+@media(max-height:700px){.main,.sub{min-height:50px}#cardImg,#cardVid{height:44dvh}}
