@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>첫해 소원</title>
+<meta name="claude:search" content="새해 첫 해돋이를 보며 소원을 비는 휴대폰용 페이지. 동트기 전 바다에 소원을 적고 버튼을 꾹 누르면 해가 떠오르며 글씨가 빛이 되어 날아간다. 소원을 링크나 사진 한 장으로 나눌 수 있고, 해돋이 명소의 해 뜨는 시각도 보여 준다. 사실적인 바다 일출 화면, 새해 소원 카드.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1c">
+<meta name="description" content="소원을 적고 꾹 누르면, 바다 위로 2027년 첫 해가 떠올라요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="첫해 소원">
+<meta property="og:description" content="꾹 누르면 해가 떠올라요. 2027년 첫 소원을 빌어 보세요.">
+<meta property="og:url" content="https://rladusgml190-debug.github.io/prototype/first-sun/">
+<meta property="og:image" content="https://rladusgml190-debug.github.io/prototype/first-sun/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<canvas id="sea" aria-hidden="true"></canvas>
+<canvas id="light" aria-hidden="true"></canvas>
+
+<main>
+  <section id="home">
+    <div class="top">
+      <h1>첫해 소원</h1>
+      <p id="whenLabel"></p>
+      <p id="when"></p>
+      <p id="count"></p>
+    </div>
+    <div class="low">
+      <div class="places" id="places" role="group" aria-label="해돋이 장소"></div>
+      <button class="main" id="start">소원 빌기</button>
+    </div>
+  </section>
+
+  <section id="write" hidden>
+    <form id="form" class="top">
+      <label for="wish">새해 소원을 적어 주세요</label>
+      <textarea id="wish" maxlength="60" rows="3" placeholder="올해는…" autocomplete="off"></textarea>
+      <p class="hint"><span id="left">60</span>자 더 쓸 수 있어요</p>
+      <div class="ideas" id="ideas" role="group" aria-label="소원 예시"></div>
+      <label for="name" class="small">이름 (안 적어도 돼요)</label>
+      <input id="name" maxlength="12" autocomplete="off" placeholder="누구의 소원인가요?">
+      <div class="row">
+        <button type="button" class="sub" id="back">뒤로</button>
+        <button class="main" id="ready">다 적었어요</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="pray" hidden>
+    <div class="top"><p id="prayTitle" class="title"></p><p id="wishText" class="wish"></p></div>
+    <div class="low center">
+      <button id="hold" aria-describedby="holdHint"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56"/><circle id="ring" cx="60" cy="60" r="56" pathLength="100"/></svg><span>꾹</span></button>
+      <p id="holdHint" role="status"></p>
+    </div>
+  </section>
+
+  <section id="done" hidden>
+    <div class="top"><p id="doneTitle" class="title" role="status"></p><p id="doneWish" class="wish"></p><p id="doneName"></p></div>
+    <div class="low">
+      <div id="mine">
+        <button class="main" id="send">소원 보내기</button>
+        <div class="row"><button class="sub" id="image">사진 만들기</button><button class="sub" id="again">다시 빌기</button></div>
+        <p class="hint">소원은 따로 저장하지 않아요. 보내는 링크 안에만 담겨요.</p>
+      </div>
+      <button class="main" id="reply" hidden>나도 소원 빌기</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="card" aria-label="소원 사진">
+  <img id="cardImg" tabindex="-1" autofocus alt="해돋이 위에 소원이 적힌 사진">
+  <p id="cardHint" class="hint"></p>
+  <label class="sub file">내가 찍은 해돋이 사진 넣기<input type="file" id="photo" accept="image/*"></label>
+  <div class="row"><button class="sub" id="cardClose">닫기</button><button class="main" id="cardShare">사진 공유하기</button></div>
+</dialog>
+<p id="toast" role="status"></p>
+
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
