@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>영수증 한 장</title>
+<meta name="claude:search" content="사업자가 휴대폰으로 현금영수증을 만들고 관리하는 서비스 화면. 로그인한 뒤 손님 휴대폰번호나 사업자번호와 금액을 넣으면 영수증이 완성된다. 소득공제, 지출증빙, 자진발급, 취소 기록, 자주 오는 손님, 장부 받기가 있고 아래쪽에 광고 배너 자리가 있다. 파란 바탕에 종이 영수증이 출력되는 모습. Korean cash receipt app for merchants with login, history and ad slot.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--gut:max(18px,4vw,calc(50vw - 520px));--blue:#1c49b8;--bg:light-dark(#fff,#14161c);--ink:light-dark(#15171d,#f1f2f5);--mute:light-dark(#5b606c,#a9aebb);--line:light-dark(#dfe2e8,#363b48);--field:light-dark(#f3f4f7,#1f232d);--link:light-dark(#1c49b8,#94b1ff);--warn:light-dark(#b52222,#ff9a94);--desk:light-dark(#e4eafa,#1b2442)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1,h2,h3{letter-spacing:-.025em;line-height:1.25}h2{font-size:26px;margin-bottom:16px}h3{font-size:18px;margin:30px 0 8px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:10px;min-height:46px;border:1px solid var(--line);background:var(--bg);padding:8px 15px;font-weight:600}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff}button.txt{border:0;background:none;color:var(--link);padding:8px 4px}button.danger{color:var(--warn)}button:disabled{opacity:.45}:focus-visible{outline:3px solid #f3a712;outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mute);font-weight:550}
+input,select{display:block;width:100%;min-height:50px;margin-top:5px;padding:10px 13px;border:1px solid transparent;border-radius:10px;background:var(--field);color:var(--ink);font-size:16px}input:focus{border-color:var(--blue)}a{color:var(--link)}
+.g{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}.w{grid-column:1/-1}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
+.seg{display:flex;border-radius:10px;background:var(--field);padding:4px;margin-top:5px}.seg button{flex:1;border:0;background:none;padding:6px 4px;min-height:44px;border-radius:8px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}.bad{color:var(--warn);font-weight:600}
+/* 종이 영수증 */
+.slip{background:#fdfdfb;color:#1b1c1f;width:300px;max-width:100%;margin:auto;padding:22px 20px 30px;font-size:14px;line-height:1.5;filter:drop-shadow(0 1px 1px #0003) drop-shadow(0 14px 18px #0a1c4a33);clip-path:none;
+-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%}
+.wrap{filter:drop-shadow(0 1px 1px #0004) drop-shadow(0 14px 16px #0a1c4a40)}.slip{filter:none}
+.slip h4{margin:0;text-align:center;font-size:22px;letter-spacing:.08em}.slip .k{text-align:center;margin:0 0 12px;color:#55575d}
+.slip dl{margin:0;padding:9px 0;border-top:1px dashed #85878c;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.slip dt{color:#55575d}.slip dd{margin:0;text-align:right;overflow-wrap:anywhere}.slip .t{font-size:19px;font-weight:750;color:#1b1c1f}
+.slip .f{border-top:1px dashed #85878c;padding-top:10px;text-align:center;color:#55575d;font-size:13px}
+.slot{height:18px;width:348px;max-width:100%;margin:0 auto -9px;border-radius:9px;background:linear-gradient(#0a1c4c,#122a6b 45%,#050f2c 50%,#050f2c 62%,#2a4aa6);position:relative}
+.out{overflow:hidden;padding:0 14px 34px;margin:0 -14px}@media(prefers-reduced-motion:no-preference){.print .slip{animation:pr 1.1s steps(22) both}}@keyframes pr{from{transform:translateY(-101%)}}
+/* 로그인 */
+#login{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:var(--blue);color:#fff}
+.hero{flex:1;display:grid;gap:12px;align-content:center;padding:24px var(--gut) 14px}.hero h1{font-size:clamp(34px,9.4vw,52px);line-height:1.12;font-weight:780}.hero>.t p{margin-top:12px;font-size:17px;color:#dbe5ff}.hero .brand{font-weight:750;margin:0 0 16px!important;color:#fff!important}
+#show dl:first-of-type,#show dl:nth-of-type(3) :not(.t),#show .f{display:none}#show .slip{padding-bottom:16px}#show .out{padding-bottom:20px}
+.in{display:grid;gap:10px}.in button{border:0;min-height:54px;color:#191919}.in .k{background:#fee500}.in .n{background:#03a84e;color:#fff}.in .o{background:#fff}.in p{font-size:14px;margin-top:4px;text-align:center}.in a{color:inherit}
+.ad{background:var(--field);color:var(--mute);border:1px dashed var(--mute);height:72px;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:6px;margin:24px 0 0}
+#login .ad{margin:0 var(--gut) max(16px,env(safe-area-inset-bottom,0px));background:#163b97;color:#dbe5ff;border-color:#8fa9ec}
+@media(min-width:900px){.hero{grid-template-columns:1.1fr 1fr;grid-template-rows:1fr auto auto 1fr;gap:26px 64px}.hero>.t{grid-column:2;grid-row:2}#show{grid-column:1;grid-row:1/-1;align-self:center}.in{grid-column:2;grid-row:3}.hero h1{font-size:50px}}
+/* 앱 */
+#stat{background:#b52222;color:#fff;padding:10px var(--gut);font-weight:600}
+#top{display:flex;justify-content:space-between;align-items:center;padding:12px var(--gut);min-height:64px}#top b{font-size:19px;letter-spacing:-.02em}
+nav{position:fixed;inset:auto 0 0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:flex;padding:4px 8px max(4px,env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--mute);padding:6px 2px;min-height:54px}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}nav button[aria-current=page]{color:var(--link)}
+main{padding:4px var(--gut) 120px}
+@media(min-width:900px){#top{padding-bottom:0}nav{position:static;border:0;padding:0 calc(var(--gut) - 12px);gap:4px;margin-bottom:22px;border-bottom:1px solid var(--line)}nav button{flex:none;display:flex;font-size:16px;padding:8px 12px;border-radius:0}nav svg{width:20px;height:20px}nav button[aria-current=page]{box-shadow:inset 0 -3px var(--link)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}}
+.month{padding:6px 0 0}.month>b{display:block;font-size:clamp(38px,11vw,52px);line-height:1.15;letter-spacing:-.035em}.month p{color:var(--mute)}
+#h-new{width:100%;min-height:62px;font-size:19px;margin-top:20px}
+.setup{background:var(--desk);border-radius:10px;padding:16px 18px;margin-bottom:18px}.setup b{font-size:17px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;width:100%;text-align:left;padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-weight:400}.li b{font-size:17px}.li .a{text-align:right;font-weight:700;font-size:17px}.li small{font-size:14px;color:var(--mute)}.li small:last-child{text-align:right}.li small.bad{color:var(--warn)}.li s{color:var(--mute);font-weight:400}.li .row{grid-column:1/-1;margin-top:8px}
+.empty{padding:22px 0;color:var(--mute)}
+.won{position:relative}.won input{font-size:38px;font-weight:750;min-height:80px;letter-spacing:-.02em;text-align:right;padding-right:50px}.won i{position:absolute;right:16px;bottom:23px;font-style:normal;font-size:22px;color:var(--ink);font-weight:600}
+.big{font-size:22px;font-weight:650;min-height:60px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px}.chips button{flex:none;min-height:44px;font-weight:500;border-radius:8px}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px var(--gut) max(10px,env(safe-area-inset-bottom,0px));z-index:7}.bar>div{display:flex;gap:10px}.bar button{min-height:56px;font-size:17px}.bar .go{flex:1}
+.li+.desk,#v-receipt .desk{margin-top:26px}.desk{background:var(--desk);padding:26px 14px 6px;border-radius:10px}@media(min-width:900px){#v-receipt .desk{margin-top:0}}@media(max-width:899px){#side.off{display:none}}
+.cp{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.cp span{color:var(--mute);font-size:14px}.cp b{overflow-wrap:anywhere}
+ol{margin:10px 0 14px;padding-left:22px}ol li{margin:4px 0}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-block:2px solid var(--ink);padding:14px 0;margin-bottom:4px}.tot b{display:block;font-size:clamp(18px,4.8vw,28px);line-height:1.2;letter-spacing:-.02em}.tot span{font-size:14px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:9;width:max-content;max-width:90vw;font-weight:600;display:flex;gap:12px;align-items:center}#toast button{min-height:32px;padding:2px 8px;background:none;border-color:currentColor}
+</style></head><body>
+<div id="login" hidden><div class="hero"><div class="t"><p class="brand">영수증 한 장</p><h1>현금영수증,<br>번호랑 금액이면 끝</h1><p>손님 앞에서 바로 만들고, 내역까지 모아 두세요.</p></div><div id="show" aria-hidden="true"></div><div class="in" id="in"></div></div><div class="ad" role="note">광고 배너 자리</div></div>
+<div id="app" hidden><div id="stat" role="status" hidden></div>
+<div id="top"><b>영수증 한 장</b><button class="txt" id="back" hidden>닫기</button></div><nav id="nav"></nav>
+<main>
+<section id="v-home"><div class="cols"><div><div id="setup"></div><div class="month"><p id="h-m"></p><b id="h-s"></b><p id="h-t"></p></div><button class="go" id="h-new">현금영수증 만들기</button><div class="ad" role="note">광고 배너 자리</div></div><div><h3>발급할 차례</h3><div id="h-due"></div><h3>최근 내역</h3><div id="h-done"></div></div></div></section>
+<section id="v-make"><div class="cols"><form id="form" autocomplete="off">
+<div data-s="1"><h2>누구에게 얼마를 받았나요?</h2>
+<div class="seg" data-k="kind"><button type="button" data-x="소득공제">개인</button><button type="button" data-x="지출증빙">사업자</button><button type="button" data-x="자진발급">번호 모름</button></div><p class="note" id="knote"></p>
+<div id="numw" style="margin-top:16px"><label><span id="numl"></span><input id="f-num" class="big" inputmode="numeric" maxlength="24"></label><p class="note bad" id="numerr"></p><div class="chips" id="chips"></div></div>
+<label style="margin-top:14px">받은 금액<span class="won" style="display:block"><input id="f-total" inputmode="numeric" placeholder="0"><i>원</i></span></label><p class="note" id="split"></p>
+<div class="g" style="margin-top:16px"><label>받은 날<input type="date" id="f-date"></label><label>품목 (선택)<input id="f-item" maxlength="60" placeholder="예: 수강료"></label><label class="w" id="supw">내 사업장<select id="f-sup"></select></label><label class="row w" id="keepw" style="color:inherit"><input type="checkbox" id="f-keep" style="width:22px;min-height:22px;margin:0"> 자주 오는 손님으로 저장</label><label class="w" id="namew" hidden>손님 이름<input id="f-name" maxlength="40"></label></div></div>
+<div data-s="2"><h2>이대로 만들까요?</h2><p class="note" style="margin:0 0 16px">저장한 뒤 홈택스에서 발급해요. 아직 국세청에 전송되지 않아요.</p></div></form>
+<div id="side" class="desk"><div class="slot"></div><div class="out" id="paper"></div></div></div></section>
+<section id="v-receipt"></section>
+<section id="v-history"><div class="row sp"><h2 style="margin:0">내역</h2><button id="csv" hidden>엑셀용 장부 받기</button></div><div class="g" style="margin:16px 0"><label>기간<select id="b-per"></select></label><label>찾기<input id="b-q" type="search" placeholder="번호, 이름, 품목"></label></div><div class="tot" id="tot"></div><div id="boxlist"></div></section>
+<section id="v-clients"><div class="cols"><div><h2 id="ct"></h2><div id="cform"></div></div><div><h3>자주 오는 손님</h3><div id="clist"></div></div></div></section>
+<section id="v-me"><div class="cols"><div><h2 id="bt"></h2><div id="bform"></div></div><div><h3>내 사업장</h3><div id="blist"></div><h3>앱에서 바로 발급</h3><p>준비 중이에요. 지금은 홈택스에 값을 옮겨 발급해요.</p><h3>계정</h3><p id="who" style="margin:0 0 10px"></p><button id="out">로그아웃</button><div id="acct" hidden><p class="note" style="margin-top:18px"><a href="terms.html">이용약관</a> · <a href="privacy.html">개인정보처리방침</a></p><div class="row"><button class="txt danger" id="wipe">내 자료 모두 지우기</button><button class="txt danger" id="leave">회원 탈퇴</button></div><div id="sure" class="setup" hidden><p id="sure-t" style="margin:0 0 12px"></p><div class="row"><button id="sure-y" class="danger">지우기</button><button id="sure-n">그만두기</button></div></div></div></div></div></section>
+</main><div class="bar" id="bar" hidden><div><button id="prev">이전</button><button class="go" id="next"></button></div></div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+// 공개 주소에서는 회원별 저장(Supabase), Claude 안에서는 만든 사람만 보는 미리보기 저장소를 써요.
+const CFG={URL:'https://neoisnzhuilcfqrgnewy.supabase.co',KEY:'sb_publishable_4m1qpPaiR2k_yotXySvWiw_8jH5xh4V'};
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const N=s=>{const v=parseFloat(String(s??'').replace(/[^\d.-]/g,''));return isFinite(v)?v:0},W=n=>Math.round(N(n)).toLocaleString('ko-KR'),blank=s=>s===''||s==null;
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>iso(new Date()),D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const digits=s=>String(s??'').replace(/\D/g,''),bno=s=>{const d=digits(s);return d.length==10?d.slice(0,3)+'-'+d.slice(3,5)+'-'+d.slice(5):String(s??'')};
+const okNo=s=>{const d=[...digits(s)].map(Number);if(d.length!=10)return false;let t=[1,3,7,1,3,7,1,3,5].reduce((a,w,i)=>a+w*d[i],0)+Math.floor(d[8]*5/10);return(10-t%10)%10==d[9]};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),SELF='0100001234';
+const kd=d=>`${d.getMonth()+1}월 ${d.getDate()}일`;
+const store={suppliers:{},clients:{},receipts:{}},loaded={},ed={clients:null,suppliers:null};let be=null,view='',openId=null,dl=null,sample=null,step=1,back=null,signed=false;
+const fresh=()=>({id:null,sup:'',kind:'소득공제',num:'',name:'',item:'',total:'',date:today(),status:'draft',cancels:[]});let inv=fresh(),keepC=false;
+const KEY='cash-draft',LS={get:k=>{try{return localStorage.getItem(k)}catch{}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+try{const s=JSON.parse(LS.get(KEY));if(s?.kind){inv=s;if(!inv.id&&!inv.total)inv.date=today()}}catch{}
+let tt;const toast=(m,undo)=>{const t=$('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='되돌리기';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?7000:2800)};
+const stat=m=>{$('stat').textContent=m||'';$('stat').hidden=!m},arr=k=>Object.entries(store[k]).map(([id,v])=>({...v,id}));
+async function put(k,id,v){if(!be||!loaded[k]){toast('저장소에 아직 연결되지 않아 저장하지 못했어요');return false}const c={...v};delete c.id;
+ try{await be.put(k,id,c);store[k][id]=c;draw();return true}catch(e){toast(e?.code=='quota_exceeded'?'저장 공간이 가득 찼어요':'저장하지 못했어요. 잠시 뒤 다시 눌러 주세요');return false}}
+async function del(k,id){const old=store[k][id];try{await be.del(k,id);delete store[k][id];draw();toast('지웠어요',()=>put(k,id,old))}catch{toast('지우지 못했어요')}}
+/* ---------- 계산과 표시 ---------- */
+const phone=s=>{const d=digits(s);return d.length==11?d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3'):d.length==10&&d[0]=='0'?d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3'):d.replace(/(\d{4})(?=\d)/g,'$1-')};
+const numF=(k,n)=>k=='자진발급'?'010-000-1234':k=='지출증빙'?bno(n):phone(n);
+const mask=(k,n)=>k!='소득공제'?numF(k,n):(d=>/^01/.test(d)?phone(d).replace(/-\d+-/,m=>'-'+'*'.repeat(m.length-2)+'-'):d.slice(0,4)+' **** '+d.slice(-4))(digits(n));
+// 13자리는 주민등록번호일 수 있어 받지 않아요
+const numBad=(k,n)=>{const d=digits(n);if(k=='자진발급')return'';if(k=='지출증빙')return okNo(d)?'':'사업자등록번호 10자리를 확인해 주세요';if(d.length==13)return'주민등록번호는 받지 않아요. 휴대폰번호를 넣어 주세요';return/^01\d{8,9}$/.test(d)||(d.length>=16&&d.length<=19)?'':'휴대폰번호를 확인해 주세요'};
+const parts=(t,type)=>{t=N(t);const s=type=='일반'?Math.round(t/1.1):t;return{s,t:t-s}};
+const supOf=v=>store.suppliers[v.sup]||v.supSnap||{},gone=v=>(v.cancels||[]).reduce((a,c)=>a+N(c.amount),0),net=v=>N(v.total)-gone(v);
+const typeOf=v=>v.id&&v.taxType||supOf(v).taxType||'일반';
+const names={소득공제:'소득공제용',지출증빙:'지출증빙용',자진발급:'소득공제용 (자진발급)'};
+const due=v=>{const d=D(v.date);d.setDate(d.getDate()+5);return d};
+const dueT=v=>N(v.total)>=1e5?`의무발행 업종이면 ${kd(due(v))}까지 발급`:'발급 전';
+const late=v=>v.status!='issued'&&N(v.total)>=1e5&&due(v)<D(today());
+const stT=v=>{const g=gone(v);return v.status!='issued'?(late(v)?`의무발행 업종이면 ${kd(due(v))}까지였어요`:dueT(v)):g?(net(v)?`일부 취소 ${W(g)}원`:'취소함'):'발급 완료'};
+function slip(v,pr){const s=supOf(v),ty=typeOf(v),p=parts(v.total,ty),g=gone(v);return`<div class="wrap ${pr?'print':''}"><div class="slip"><h4>현금영수증</h4><p class="k">${names[v.kind]}</p><dl><dt>가맹점</dt><dd>${esc(s.name)}</dd><dt>사업자번호</dt><dd>${esc(bno(s.no))}</dd><dt>대표자</dt><dd>${esc(s.ceo)}</dd></dl><dl><dt>거래일</dt><dd>${esc(v.date.replace(/-/g,'.'))}</dd><dt>발급번호</dt><dd>${esc(v.num||v.kind=='자진발급'?mask(v.kind,v.num):'')}</dd><dt>품목</dt><dd>${esc(v.item)}</dd></dl><dl>${ty=='일반'?`<dt>공급가액</dt><dd>${W(p.s)}</dd><dt>부가세</dt><dd>${W(p.t)}</dd>`:''}<dt class="t">합계</dt><dd class="t">${W(v.total)}원</dd>${g?`<dt>취소</dt><dd>-${W(g)}원</dd>`:''}</dl><div class="f">${v.status=='issued'?`${g&&!net(v)?'취소함으로 표시함':'발급 완료로 표시함'}${v.approval?'<br>승인번호 '+esc(v.approval):''}`:'발급 전 미리보기'}</div></div></div>`}
+/* ---------- 만들기 ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;if(k!='kind')return;if(inv.kind!=b.dataset.x){inv.kind=b.dataset.x;inv.num=inv.name='';keepC=false;fill()}});
+$('f-num').oninput=e=>{inv.num=digits(e.target.value);inv.name='';live()};$('f-num').onblur=e=>{e.target.value=inv.num?numF(inv.kind,inv.num):'';$('numerr').textContent=inv.num?numBad(inv.kind,inv.num):''};
+$('f-total').oninput=e=>{const d=digits(e.target.value).slice(0,12);inv.total=d===''?'':+d;e.target.value=d===''?'':W(d);live()};
+$('f-date').onchange=e=>{inv.date=e.target.value||today();e.target.value=inv.date;live()};$('f-item').oninput=e=>{inv.item=e.target.value;live()};$('f-sup').onchange=e=>{inv.sup=e.target.value;live()};
+$('f-keep').onchange=e=>{keepC=e.target.checked;live()};$('f-name').oninput=e=>{inv.name=e.target.value;LS.set(KEY,JSON.stringify(inv))};$('form').onsubmit=e=>e.preventDefault();
+$('chips').onclick=e=>{const c=store.clients[e.target.closest('[data-id]')?.dataset.id];if(!c)return;inv.num=c.num;inv.name=c.name;fill()};
+const known=()=>arr('clients').find(c=>c.kind==inv.kind&&c.num==inv.num);
+function live(){LS.set(KEY,JSON.stringify(inv));document.querySelectorAll('.seg[data-k=kind] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x==inv.kind));
+ const self=inv.kind=='자진발급';$('knote').textContent={소득공제:'손님이 연말정산에서 소득공제를 받아요.',지출증빙:'손님이 사업 비용으로 처리해요.',자진발급:'번호를 모르거나 원하지 않을 때 국세청 지정번호 010-000-1234로 발급해요.'}[inv.kind];
+ $('numw').hidden=self;$('numl').textContent=inv.kind=='지출증빙'?'사업자등록번호':'휴대폰번호';$('f-num').placeholder=inv.kind=='지출증빙'?'000-00-00000':'010-0000-0000';if(!inv.num||!numBad(inv.kind,inv.num))$('numerr').textContent='';
+ const cs=arr('clients').filter(c=>c.kind==inv.kind).sort((a,b)=>a.name.localeCompare(b.name,'ko'));$('chips').innerHTML=cs.map(c=>`<button type="button" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('');$('chips').hidden=!cs.length;
+ const ty=typeOf(inv),p=parts(inv.total,ty);$('split').textContent=!N(inv.total)?'부가세를 포함해 실제로 받은 금액이에요.':ty=='일반'?`공급가액 ${W(p.s)} + 부가세 ${W(p.t)}`:ty=='간이'?'간이과세자는 받은 금액 그대로 발급해요.':'면세라 부가세가 없어요.';
+ const can=!self&&!inv.id&&!numBad(inv.kind,inv.num)&&!known();$('keepw').hidden=!can;$('f-keep').checked=keepC;$('namew').hidden=!(can&&keepC);
+ $('paper').innerHTML=slip(inv,0);document.querySelectorAll('[data-s]').forEach(x=>x.hidden=x.dataset.s!=step);$('side').classList.toggle('off',step<2);$('prev').hidden=step==1;$('next').textContent=step==1?'다음':'저장하고 발급하러 가기'}
+function drawSel(){const s=arr('suppliers').sort((a,b)=>a.name.localeCompare(b.name,'ko'));if((!inv.sup||(loaded.suppliers&&!store.suppliers[inv.sup]))&&s.length)inv.sup=s[0].id;$('f-sup').innerHTML=s.map(x=>`<option value="${esc(x.id)}" ${x.id==inv.sup?'selected':''}>${esc(x.name)}</option>`).join('');$('supw').hidden=s.length<2}
+function fill(){$('f-num').value=inv.num?numF(inv.kind,inv.num):'';$('f-total').value=N(inv.total)?W(inv.total):'';$('f-date').value=inv.date;$('f-item').value=inv.item;$('f-name').value=inv.name;drawSel();live()}
+const reset=()=>{const s=inv.sup;inv=fresh();inv.sup=s;step=1;keepC=false;fill()};
+function bad(v){const b=numBad(v.kind,v.num);if(b)return b;if(!N(v.total))return'받은 금액을 넣어 주세요';if(D(v.date)>D(today()))return'받은 날이 오늘보다 뒤예요';return''}
+$('prev').onclick=()=>{step=1;live();scrollTo(0,0)};let busy=false;
+$('next').onclick=async()=>{const e=bad(inv);if(e)return toast(e);if(!inv.id&&keepC&&!known()&&!inv.name.trim())return toast('저장할 손님 이름을 적어 주세요');
+ const s=store.suppliers[inv.sup];if(!s||!okNo(s.no)){toast(s?'사업장 등록번호를 확인해 주세요':'내 사업장을 먼저 등록해 주세요');back='make';if(s){ed.suppliers=inv.sup;bform()}return go('me')}
+ if(step==1){step=2;live();$('paper').innerHTML=slip(inv,1);return scrollTo(0,0)}
+ if(busy)return;busy=true;const id=inv.id||uid(),v=structuredClone(inv);v.supSnap=s;v.taxType=s.taxType||'일반';v.savedAt=new Date().toISOString();if(v.kind=='자진발급')v.num=SELF;
+ const ok=await put('receipts',id,v);if(ok&&!v.id&&keepC&&!known()&&v.kind!='자진발급')await put('clients',uid(),{kind:v.kind,num:v.num,name:v.name.trim()});busy=false;if(ok){reset();openId=id;go('receipt')}};
+/* ---------- 영수증 한 건 ---------- */
+let can=false;
+function drawReceipt(){const v=store.receipts[openId];if(!v)return go('history');const s=supOf(v),done=v.status=='issued',p=parts(v.total,typeOf(v)),left=net(v),path='계산서·영수증·카드 → 현금영수증(가맹점) → 발급';
+ const R=[['용도',names[v.kind]],['발급번호',digits(v.num)],['총 금액',N(v.total)],...(typeOf(v)=='일반'?[['공급가액',p.s],['부가세',p.t]]:[]),['거래일',v.date],['품목',v.item]].filter(r=>!blank(r[1]));
+ const list=R.map(([k,x])=>`<div class="cp"><span>${k}</span><b>${esc(x)}</b><button data-cp="${esc(x)}">복사</button></div>`).join('');
+ $('v-receipt').innerHTML=`<div class="cols"><div>${!done?`<h2>홈택스에서 발급하기</h2><p class="${late(v)?'bad':''}">${esc(stT(v))}</p><ol><li><a href="https://www.hometax.go.kr" target="_blank" rel="noopener">홈택스</a>에 사업자로 로그인해요.</li><li>${path} → 현금영수증 건별 발급을 열어요.</li><li>아래 값을 복사해 넣고 발급해요.</li></ol><p class="note" style="margin-bottom:10px">처음이라면 같은 메뉴의 '현금영수증 발급 사업자 신청 및 수정'을 먼저 해야 해요.</p>${list}<h3>발급을 마쳤나요?</h3><label>승인번호 (없으면 비워 두세요)<input id="appr" maxlength="20" value="${esc(v.approval||'')}"></label><div class="row" style="margin-top:12px"><button class="go" id="done">발급 완료로 표시</button><button data-a="edit">고치기</button><button class="txt danger" data-a="del">지우기</button></div>`
+ :`<h2>${esc(v.name||mask(v.kind,v.num))}</h2><p>${esc(stT(v))}</p><div class="row" style="margin:16px 0"><button class="go" data-a="again">똑같이 새로 만들기</button>${left&&!can?'<button data-a="cancel">취소하기</button>':''}${gone(v)?'':'<button class="txt" data-a="undo">발급 전으로 되돌리기</button>'}</div>
+ ${can?`<div class="setup"><b>취소 발급</b><ol><li><a href="https://www.hometax.go.kr" target="_blank" rel="noopener">홈택스</a>의 ${path} → 현금영수증 취소 발급을 열어요.</li><li>${v.approval?`승인번호 ${esc(v.approval)}, `:''}거래일 ${esc(v.date)} 건을 찾아 취소해요.</li><li>마쳤으면 아래에 기록해요.</li></ol><div class="g"><label>취소 금액<input id="c-amt" inputmode="numeric" value="${W(left)}"></label><label>사유<select id="c-why"><option>거래취소</option><option>오류발급</option><option>기타</option></select></label></div><div class="row" style="margin-top:12px"><button class="go" id="c-ok">취소한 것으로 기록</button><button id="c-no">그만두기</button></div></div>`:''}
+ ${(v.cancels||[]).map((c,i)=>`<div class="li"><b>${esc(c.why)}</b><span class="a">-${W(c.amount)}원</span><small>${esc(c.date)}</small><small><button class="txt" data-uc="${i}">기록 지우기</button></small></div>`).join('')}`}</div><div class="desk"><div class="slot"></div><div class="out">${slip(v,0)}</div></div></div>`;
+ if(!done)$('done').onclick=async()=>{if(await put('receipts',openId,{...v,status:'issued',approval:$('appr').value.trim(),issuedAt:today()})){toast('발급 완료로 표시했어요');go('home')}};
+ if(done&&can){$('c-amt').oninput=e=>{const d=digits(e.target.value);e.target.value=d?W(d):''};$('c-no').onclick=()=>{can=false;drawReceipt()};$('c-ok').onclick=async()=>{const a=N($('c-amt').value);if(!a||a>left)return toast(`${W(left)}원까지 취소할 수 있어요`);if(await put('receipts',openId,{...v,cancels:[...(v.cancels||[]),{amount:a,why:$('c-why').value,date:today()}]})){can=false;drawReceipt();toast('취소를 기록했어요')}}}}
+$('v-receipt').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const v=structuredClone(store.receipts[openId]||{}),a=b.dataset.a;
+ if(b.dataset.cp!=null){try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='복사됨';setTimeout(()=>b.textContent='복사',1500)}catch{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);getSelection().removeAllRanges();getSelection().addRange(r);toast('값을 선택해 뒀어요. 길게 눌러 복사해 주세요')}}
+ if(b.dataset.uc!=null){v.cancels.splice(+b.dataset.uc,1);if(await put('receipts',openId,v))drawReceipt()}
+ if(a=='edit'){inv={...v,id:openId};step=1;fill();go('make')}if(a=='del'){del('receipts',openId);go('home')}
+ if(a=='again'){inv={...fresh(),sup:v.sup,kind:v.kind,num:v.kind=='자진발급'?'':v.num,name:v.name,item:v.item,total:v.total};step=1;keepC=false;fill();go('make');toast('지난 내용을 그대로 가져왔어요')}
+ if(a=='cancel'){can=true;drawReceipt()}if(a=='undo'&&await put('receipts',openId,{...v,status:'draft'}))drawReceipt()});
+/* ---------- 홈·내역 ---------- */
+const line=v=>`<button class="li" data-open="${esc(v.id)}"><b>${esc(v.name||(v.kind=='자진발급'?'자진발급':mask(v.kind,v.num)))}</b><span class="a">${gone(v)?`<s>${W(v.total)}</s> ${W(net(v))}`:W(v.total)}원</span><small>${esc(v.date.replace(/-/g,'.'))}${v.item?' · '+esc(v.item):''}</small><small class="${late(v)?'bad':''}">${esc(stT(v))}</small></button>`;
+const byDate=(a,b)=>b.date.localeCompare(a.date)||(b.savedAt||'').localeCompare(a.savedAt||'');
+function drawHome(){const m=today().slice(0,7),a=arr('receipts'),n=a.filter(v=>v.date.slice(0,7)==m),dr=a.filter(v=>v.status!='issued');$('h-m').textContent=+m.slice(5)+'월에 받은 현금';$('h-s').textContent=W(n.reduce((x,v)=>x+net(v),0))+'원';$('h-t').textContent=`현금영수증 ${n.length}건`;if(!loaded.receipts){$('h-s').textContent='…';$('h-t').textContent='불러오는 중이에요.'}
+ $('setup').innerHTML=loaded.suppliers&&!arr('suppliers').some(x=>okNo(x.no))?'<div class="setup"><b>먼저 내 사업장을 등록해 주세요</b><p class="note" style="margin:2px 0 12px">영수증의 가맹점 칸에 들어가요.</p><button class="go" data-go="me">사업장 등록하기</button></div>':'';
+ $('h-due').innerHTML=dr.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5).map(line).join('')||'<p class="empty">기다리는 영수증이 없어요.</p>';$('h-done').innerHTML=a.filter(v=>v.status=='issued').sort(byDate).slice(0,4).map(line).join('')||'<p class="empty">발급을 마친 영수증이 여기에 보여요.</p>'}
+$('h-new').onclick=()=>{if(inv.id)reset();step=1;go('make')};let per='all';
+const rows=()=>{const q=$('b-q').value.trim().toLowerCase(),qd=/^[\d\s-]+$/.test(q)?digits(q):'';return arr('receipts').filter(v=>per=='all'||v.date.slice(0,7)==per).filter(v=>!q||(v.name+' '+v.item+' '+v.kind).toLowerCase().includes(q)||(qd&&(digits(v.num).includes(qd)||digits(v.approval).includes(qd)))).sort(byDate)};
+function drawBox(){const ms=[...new Set(arr('receipts').map(v=>v.date.slice(0,7)))].sort().reverse();if(per!='all'&&!ms.includes(per))per='all';$('b-per').innerHTML='<option value="all">전체</option>'+ms.map(m=>`<option value="${m}">${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('');$('b-per').value=per;
+ const r=rows();$('tot').innerHTML=`<div><span>받은 금액</span><b>${W(r.reduce((a,v)=>a+net(v),0))}</b></div><div><span>취소</span><b>${W(r.reduce((a,v)=>a+gone(v),0))}</b></div><div><span>발급 전</span><b>${r.filter(v=>v.status!='issued').length}건</b></div>`;$('csv').hidden=!dl||!r.length;
+ $('boxlist').innerHTML=r.map(line).join('')||`<p class="empty">${loaded.receipts?(arr('receipts').length?'찾는 영수증이 없어요.':'만든 현금영수증이 여기에 모여요.'):'불러오는 중이에요.'}</p>`}
+$('b-per').onchange=e=>{per=e.target.value;drawBox()};$('b-q').oninput=drawBox;
+$('app').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const o=e.target.closest('[data-open]');if(o){openId=o.dataset.open;can=false;go('receipt')}});
+$('csv').onclick=async()=>{const q=s=>{s=String(s??'');if(/^[=+@-]/.test(s)&&isNaN(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+ const R=[['거래일','용도','발급번호','손님','품목','공급가액','부가세','합계','취소 금액','취소 뺀 금액','상태','승인번호','사업장'],...rows().reverse().map(v=>{const p=parts(v.total,typeOf(v));return[v.date,names[v.kind],numF(v.kind,v.num),v.name,v.item,p.s,p.t,N(v.total),gone(v),net(v),stT(v),v.approval?' '+v.approval:'',supOf(v).name]})];
+ try{await dl.save({filename:`현금영수증_장부_${today()}.csv`,data:'\ufeff'+R.map(r=>r.map(q).join(',')).join('\r\n')})}catch{toast('파일을 저장하지 않았어요')}};
+/* ---------- 손님·사업장 ---------- */
+function cform(){const id=ed.clients,v=id&&store.clients[id]||{kind:'소득공제'};$('ct').textContent=id?'손님 고치기':'손님 추가';
+ $('cform').innerHTML=`<form autocomplete="off"><div class="g"><label class="w">구분<select id="c-kind"><option value="소득공제">개인 (휴대폰번호)</option><option value="지출증빙" ${v.kind=='지출증빙'?'selected':''}>사업자 (사업자번호)</option></select></label><label>이름<input id="c-name" maxlength="40" value="${esc(v.name)}"></label><label>번호<input id="c-num" inputmode="numeric" maxlength="24" value="${esc(v.num?numF(v.kind,v.num):'')}"></label></div><p class="note bad" id="c-err"></p><div class="row" style="margin-top:12px"><button class="go">저장</button>${id?'<button type="button" class="x">그만두기</button>':''}</div></form>`;
+ const f=$('cform').firstChild;f.querySelector('.x')?.addEventListener('click',()=>{ed.clients=null;cform()});$('c-num').onblur=e=>{const d=digits(e.target.value);e.target.value=d?numF($('c-kind').value,d):''};
+ f.onsubmit=async e=>{e.preventDefault();const o={kind:$('c-kind').value,name:$('c-name').value.trim(),num:digits($('c-num').value)},b=!o.name?'이름을 넣어 주세요':numBad(o.kind,o.num),d=arr('clients').find(c=>c.num==o.num&&c.kind==o.kind&&c.id!=id);if(b||d)return $('c-err').textContent=b||`이미 저장한 번호예요: ${d.name}`;if(await put('clients',id||uid(),o)){ed.clients=null;cform();toast('저장했어요')}}}
+const BF=[['no','사업자등록번호','inputmode="numeric" placeholder="000-00-00000"'],['name','상호',''],['ceo','대표자 이름',''],['addr','사업장 주소 (선택)','']];
+function bform(){const id=ed.suppliers,v=id&&store.suppliers[id]||{};$('bt').textContent=id?'사업장 고치기':'사업장 추가';
+ $('bform').innerHTML=`<form autocomplete="off"><div class="row" id="b-scan" ${sample?'':'hidden'} style="margin-bottom:14px"><button type="button">사업자등록증 사진으로 채우기</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden id="b-file"><span class="note" style="margin:0">사진은 Claude가 읽고, 앱에 저장하지 않아요.</span></div><div class="g">${BF.map(([k,l,a])=>`<label class="w">${l}<input id="b-${k}" maxlength="120" ${a} value="${esc(k=='no'?bno(v.no||''):v[k])}"></label>`).join('')}<label class="w">과세 유형<select id="b-taxType">${[['일반','일반과세자'],['간이','간이과세자'],['면세','면세사업자']].map(([a,b])=>`<option value="${a}" ${v.taxType==a?'selected':''}>${b}</option>`).join('')}</select></label></div><p class="note bad" id="b-err"></p><div class="row" style="margin-top:12px"><button class="go">저장</button>${id?'<button type="button" class="x">그만두기</button>':''}</div></form>`;
+ const f=$('bform').firstChild;f.querySelector('.x')?.addEventListener('click',()=>{ed.suppliers=null;bform()});$('b-no').onblur=e=>{e.target.value=bno(e.target.value)};
+ f.onsubmit=async e=>{e.preventDefault();const o={taxType:$('b-taxType').value};for(const[k]of BF)o[k]=$('b-'+k).value.trim();o.no=digits(o.no);const d=arr('suppliers').find(x=>x.no==o.no&&x.id!=id),er=!okNo(o.no)?'등록번호가 맞지 않아요. 숫자를 다시 확인해 주세요.':!o.name?'상호를 넣어 주세요.':!o.ceo?'대표자 이름을 넣어 주세요.':d?`이미 저장한 번호예요: ${d.name}`:'';if(er)return $('b-err').textContent=er;
+  const n=id||uid();if(await put('suppliers',n,o)){ed.suppliers=null;bform();inv.sup=inv.sup||n;fill();toast('저장했어요');if(back){const b=back;back=null;go(b)}}};
+ const b=$('b-scan').querySelector('button'),fi=$('b-file');b.onclick=()=>fi.click();fi.onchange=async()=>{const im=fi.files[0];if(!im)return;b.disabled=true;b.textContent='읽는 중이에요';
+  try{const r=await sample.json('이 사진은 한국 사업자등록증입니다. 적힌 그대로 읽어 JSON 객체 하나만 답하세요. 키: no(등록번호 숫자 10자리), name(상호 또는 법인명), ceo(대표자), addr(사업장 소재지), taxType("일반","간이","면세" 중 하나). 읽을 수 없는 값은 빈 문자열. 생년월일과 주민등록번호는 답하지 마세요.',{images:[im],cache:false});for(const[k]of BF)if(r?.[k])$('b-'+k).value=k=='no'?bno(r[k]):String(r[k]).slice(0,120);if(['일반','간이','면세'].includes(r?.taxType))$('b-taxType').value=r.taxType;toast('채웠어요. 숫자를 한 번 확인해 주세요')}
+  catch(e){toast(e?.code=='not_granted'?'Claude 사용을 허용해야 사진을 읽을 수 있어요':'사진을 읽지 못했어요. 직접 넣어 주세요')}b.disabled=false;b.textContent='사업자등록증 사진으로 채우기';fi.value=''}}
+const forms=()=>{cform();bform()};
+function lists(){const L=(el,k,sub,none)=>{$(el).innerHTML=arr(k).sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(x=>`<div class="li"><b>${esc(x.name)}</b><span></span><small>${esc(sub(x))}</small><small></small><div class="row" data-id="${esc(x.id)}"><button data-e="edit">고치기</button><button class="txt danger" data-e="del">지우기</button></div></div>`).join('')||`<p class="empty">${loaded[k]?none:'불러오는 중이에요.'}</p>`;
+  $(el).onclick=e=>{const a=e.target.dataset.e;if(!a)return;const id=e.target.closest('[data-id]').dataset.id;if(a=='edit'){ed[k]=id;forms();scrollTo(0,0)}else{if(ed[k]==id){ed[k]=null;forms()}del(k,id)}}};
+ L('clist','clients',c=>numF(c.kind,c.num),'자주 오는 손님을 저장하면 만들 때 한 번에 넣을 수 있어요.');L('blist','suppliers',s=>`${bno(s.no)} · ${s.ceo} · ${{일반:'일반과세자',간이:'간이과세자',면세:'면세사업자'}[s.taxType]||'일반과세자'}`,'아직 저장한 사업장이 없어요.')}
+/* ---------- 화면 ---------- */
+const I={home:['홈','<path d="M4 11 12 4l8 7v8.500a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5z"/>'],history:['내역','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],clients:['손님','<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3 2.700 3 5.500"/>'],me:['내 정보','<path d="M4 20V8l8-4 8 4v12zM9 20v-5h6v5M9 10.500h.01M15 10.500h.01"/>']};
+$('nav').innerHTML=Object.entries(I).map(([k,[l,p]])=>`<button data-go="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</button>`).join('');
+const V=['home','make','receipt','history','clients','me'];
+function go(v){if(location.hash!='#'+v)location.hash=v;show(v)}
+function show(v){if(!V.includes(v)||(v=='receipt'&&!store.receipts[openId]))v='home';if(v==view)return;view=v;if(v!='me'&&v!='make')back=null;for(const s of V)$('v-'+s).hidden=s!=v;const f=v=='make'||v=='receipt';$('nav').hidden=f;$('back').hidden=!f;$('bar').hidden=v!='make';
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.go==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v=='receipt')drawReceipt();if(v=='make')live();scrollTo(0,0)}
+addEventListener('hashchange',()=>signed&&show(location.hash.slice(1)));$('back').onclick=()=>go('home');
+function draw(){if(document.activeElement?.id!='f-sup')drawSel();live();drawHome();drawBox();lists()}
+/* ---------- 로그인·저장소 ---------- */
+$('show').innerHTML='<div class="slot"></div><div class="out">'+slip({...fresh(),kind:'소득공제',num:'01000005678',item:'수강료',total:165000,date:'2027-01-04',supSnap:{no:'1248100998',name:'예시 공방',ceo:'김예시',taxType:'일반'}},1)+'</div>';
+function gate(on,who){signed=on;$('login').hidden=on;$('app').hidden=!on;if(on){$('who').textContent=who||'';view='';show(location.hash.slice(1)||'home')}}
+function buttons(list,note){$('in').innerHTML=list.map(([p,c,l])=>`<button class="${c}" data-p="${p}">${l}</button>`).join('')+`<p>${note}</p>`}
+const ALL=[['kakao','k','카카오로 시작하기'],['custom:naver','n','네이버로 시작하기'],['google','o','Google로 시작하기']];
+const got=(k,docs)=>{store[k]=docs;loaded[k]=true;draw()};
+async function preview(){buttons(ALL,'미리보기예요. 누르면 실제 로그인 없이 바로 들어가요.');
+ const enter=()=>{LS.set('cash-in','1');gate(true,'미리보기로 쓰고 있어요. 저장한 내용은 나만 볼 수 있어요.')};$('in').onclick=e=>e.target.dataset.p&&enter();$('out').onclick=()=>{LS.set('cash-in',null);gate(false)};
+ LS.get('cash-in')?enter():gate(false);const use=n=>window.claude.use(n).catch(()=>null);
+ use('downloads').then(x=>{dl=x;drawBox()});use('sample').then(async s=>{if(s&&(await s.limits().catch(()=>null))?.images){sample=s;$('b-scan').hidden=false}});
+ const db=await use('db');if(!db)return stat('저장소를 쓸 수 없어요. 작성은 할 수 있지만 저장되지 않아요.');
+ be={put:(k,i,v)=>db.doc(k+'/'+i).set(v),del:(k,i)=>db.doc(k+'/'+i).delete()};
+ const tm=setTimeout(()=>stat('저장된 내용을 아직 불러오지 못했어요. 연결되면 자동으로 나타나요.'),10000);
+ for(const k in store)db.collection(k).limit(1000).onSnapshot(s=>{const o=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(s.metadata?.fromCache){store[k]=o;draw()}else got(k,o);if(loaded.suppliers&&loaded.clients&&loaded.receipts){clearTimeout(tm);stat('')}},()=>{clearTimeout(tm);loaded[k]=false;stat('저장소 연결이 끊겼어요. 페이지를 다시 열어 주세요.')})}
+async function live_site(){const lib=()=>new Promise((y,n)=>{if(window.supabase)return y();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=y;s.onerror=n;document.head.append(s)});
+ buttons([],'로그인을 준비하고 있어요.');gate(false);
+ try{await lib()}catch{return buttons([],'로그인을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
+ const sb=window.supabase.createClient(CFG.URL,CFG.KEY,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ let ext={google:true};try{const r=await fetch(CFG.URL+'/auth/v1/settings',{headers:{apikey:CFG.KEY}});if(r.ok)ext=(await r.json()).external||ext}catch{}
+ buttons(ALL.filter(([p])=>ext[p]===true),'시작하면 <a href="terms.html">이용약관</a>과 <a href="privacy.html">개인정보처리방침</a>에 동의하는 것으로 봐요.');
+ $('in').onclick=async e=>{const p=e.target.dataset.p;if(!p)return;LS.set('cash-login',Date.now());const{error}=await sb.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin+location.pathname}});if(error)toast('로그인을 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요')};
+ $('out').onclick=()=>sb.auth.signOut();dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}};
+ $('acct').hidden=false;const sure=(t,f)=>{$('sure-t').textContent=t;$('sure').hidden=false;$('sure-y').onclick=async()=>{$('sure-y').disabled=true;try{await f()}catch{toast('지우지 못했어요. 잠시 뒤 다시 눌러 주세요')}$('sure-y').disabled=false;$('sure').hidden=true}};$('sure-n').onclick=()=>$('sure').hidden=true;
+ $('wipe').onclick=()=>sure('사업장, 손님, 현금영수증 기록이 모두 지워지고 되돌릴 수 없어요.',async()=>{ok(await sb.from('tax_items').delete().eq('user_id',me));for(const k in store)store[k]={};ed.clients=ed.suppliers=null;inv=fresh();step=1;fill();forms();draw();toast('모두 지웠어요')});
+ $('leave').onclick=()=>sure('계정과 이 앱의 자료가 모두 지워지고 되돌릴 수 없어요. 프로토타입과 같은 계정이라 그곳에 올린 작품과 리뷰도 함께 지워져요.',async()=>{ok(await sb.rpc('delete_my_account'));await sb.auth.signOut({scope:'local'})});
+ // 새 계정은 프로토타입 공개 프로필에 이름과 사진이 들어가요. 이 앱으로 처음 가입한 사람은 바로 가려요.
+ const hide=async u=>{const t=+LS.get('cash-login');LS.set('cash-login',null);if(t&&Date.parse(u.created_at)>t-6e4)await sb.from('profiles').update({display_name:'회원',avatar_url:null}).eq('id',u.id)};
+ let me=null;const ok=r=>{if(r.error)throw r.error;return r};
+ be={put:async(k,id,data)=>ok(await sb.from('tax_items').upsert({user_id:me,kind:k,id,data,updated_at:new Date().toISOString()})),del:async(k,id)=>ok(await sb.from('tax_items').delete().eq('user_id',me).eq('kind',k).eq('id',id))};
+ const enter=async u=>{if((u?.id||null)===me)return;const had=me;me=u?.id||null;for(const k in store){store[k]={};loaded[k]=false}
+  // 한 기기를 둘이 써도 앞사람이 쓰던 내용이 보이지 않게 지워요
+  if(had||(u&&LS.get('cash-user')!=u.id)){LS.set(KEY,null);inv=fresh();step=1}if(!u){LS.set('cash-user',null);fill();draw();return gate(false)}
+  LS.set('cash-user',u.id);hide(u).then(()=>{},()=>{});ed.clients=ed.suppliers=null;forms();fill();gate(true,u.email||'로그인했어요');const o={suppliers:{},clients:{},receipts:{}};
+  try{for(let f=0;;f+=1000){const{data}=ok(await sb.from('tax_items').select('kind,id,data').eq('user_id',u.id).order('kind').order('id').range(f,f+999));if(me!=u.id)return;for(const r of data)if(o[r.kind])o[r.kind][r.id]=r.data;if(data.length<1000)break}for(const k in o)got(k,o[k]);stat('')}catch{stat('저장된 내용을 불러오지 못했어요. 페이지를 다시 열어 주세요.')}};
+ sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>enter(s?.user||null),0))}
+fill();forms();draw();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({inv,step}));hot?.ready?.(d=>{if(d?.inv?.kind){inv=d.inv;step=d.step||1;fill()}});
+window.claude?.use?preview():live_site();
+}
+</script></body></html>
