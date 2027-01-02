@@ -946,6 +946,7 @@ async function openReader(id) {
   if (!p) { go('shelf'); return; }
   const r = reading = { id, zoom: 1, pages: [], page: p.lastPage || 1, crop: 1, mid: .5 };
   $('home').hidden = true; $('reader').hidden = false;
+  scene();
   $('r-title').textContent = p.title; $('r-done').checked = p.status === 'done'; $('r-page').textContent = '';
   $('pages').replaceChildren(el('p', { class: 'none' }, '책을 펼치는 중이에요.'));
   showPanel(false); drawPanel();
@@ -1335,13 +1336,17 @@ $('pages').addEventListener('pointerup', e => {
 $('pages').addEventListener('pointercancel', () => { drag?.g.remove(); drag = null; });
 
 // ---------- moving between views ----------
-function draw() {
-  document.querySelectorAll('.top nav a').forEach(a => a.dataset.v === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('home').classList.toggle('talk', view === 'chat'); $('home').classList.toggle('on-shelf', view === 'shelf'); $('home').classList.toggle('on-ask', view === 'ask'); $('home').classList.toggle('walled', view === 'shelf' && loaded && papers.size > 0);
+// the pen, its ink, the bubbles and the butterflies belong to the shelf: an open paper has none of them
+function scene() {
   if (view !== 'shelf' || reading) hold(false);
   Ink.show(view === 'shelf' && !reading && loaded && papers.size > 0);
   Air.show(flyOn && (view === 'shelf' || view === 'ask') && !reading);
   Flight.show(flyOn && view === 'shelf' && !reading && loaded && read().length > 0, read().map(p => p.id));
+}
+function draw() {
+  document.querySelectorAll('.top nav a').forEach(a => a.dataset.v === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('home').classList.toggle('talk', view === 'chat'); $('home').classList.toggle('on-shelf', view === 'shelf'); $('home').classList.toggle('on-ask', view === 'ask'); $('home').classList.toggle('walled', view === 'shelf' && loaded && papers.size > 0);
+  scene();
   for (const v of ['ask', 'shelf', 'marks', 'notes', 'chat']) $('v-' + v).hidden = v !== view;
   if (reading) { drawPanel(); return; }
   Gloss.find(null);

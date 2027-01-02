@@ -1,5 +1,5 @@
 -- 나눔용 논문책장: 초대 코드와 AI 사용 한도. 논문·표시·대화 내용은 저장하지 않아요. 모두 서버 함수만 읽고 써요.
-create table public.ps_config (id int primary key default 1 check (id = 1), model text not null default 'claude-sonnet-5-6', day_usd numeric not null default 0.5, month_usd numeric not null default 15, devices int not null default 3);
+create table public.ps_config (id int primary key default 1 check (id = 1), model text not null default 'claude-sonnet-5-6', day_usd numeric not null default 0.5, month_usd numeric not null default 8, devices int not null default 3);
 insert into public.ps_config default values;
 create table public.ps_invites (code text primary key, on_ boolean not null default true, created_at timestamptz not null default now());
 create table public.ps_devices (code text not null references public.ps_invites on delete cascade, device text not null, seen_at timestamptz not null default now(), primary key (code, device));
@@ -38,3 +38,4 @@ create function public.ps_spend(p_code text, p_usd numeric) returns void languag
 $$;
 revoke all on function public.ps_gate(text, text, text, boolean), public.ps_spend(text, numeric) from public, anon, authenticated;
 grant execute on function public.ps_gate(text, text, text, boolean), public.ps_spend(text, numeric) to service_role;
+insert into public.ps_invites (code) select 'BOOK-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)) from generate_series(1, 5);
