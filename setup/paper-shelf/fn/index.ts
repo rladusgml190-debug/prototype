@@ -1,4 +1,5 @@
-// 나눔용 논문책장의 AI 창구: 초대 코드와 한도를 확인하고 연희님 API로 물어봐요. 글 내용은 저장하지도 기록하지도 않아요.
+// 나눔용 논문책장의 AI 창구: 초대 코드와 한도를 확인하고 연희님 API로 물어봐요. 논문·표시·대화 글은 저장하지도 기록하지도 않아요.
+// 동의한 사람의 사용 기록(동작 이름·횟수·시간)과 직접 보낸 의견만 ps_events, ps_feedback에 담아요.
 const ORIGIN = "https://rladusgml190-debug.github.io";
 const cors = { "Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
 const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -26,9 +27,26 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("ANTHROPIC_API_KEY"), who = await hash(req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "none");
   // deno-lint-ignore no-explicit-any
   let gate: any;
-  try { gate = await rpc("ps_gate", { p_code: b.code, p_device: b.device, p_who: who, p_call: !b.check && !!key }); } catch { return out({ error: "failed" }, 500); }
+  try { gate = await rpc("ps_gate", { p_code: b.code, p_device: b.device, p_who: who, p_call: !b.check && !b.log && !b.unlog && !b.say && !b.report && !!key }); } catch { return out({ error: "failed" }, 500); }
   if (gate.error) return out({ error: gate.error }, gate.error === "bad_code" || gate.error === "devices" ? 403 : 429);
   if (b.check) return out({ ok: true, ready: !!key });
+  try {
+    const me = { p_code: b.code, p_device: b.device };
+    if (b.log) {
+      const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+      const ok = Array.isArray(b.log) ? b.log.slice(0, 200).filter((e: Record<string, unknown>) => e && /^[a-z_]{1,16}$/.test(String(e.name)) && /^[a-z0-9_-]{0,24}$/.test(String(e.val ?? ""))).map((e: Record<string, unknown>) => ({ name: e.name, val: e.val ?? "", ago: num(e.ago) ? e.ago : 0, ...(num(e.n) ? { n: e.n } : {}) })) : [];
+      if (ok.length) await rpc("ps_log", { ...me, p_events: ok });
+      return out({ ok: true });
+    }
+    if (b.unlog) { await rpc("ps_unlog", me); return out({ ok: true }); }
+    if (b.say) {
+      const { mood, place, body } = b.say, text = typeof body === "string" ? body.trim().slice(0, 1000) : "";
+      if (!text) return out({ error: "bad_request" }, 400);
+      const r = await rpc("ps_say", { ...me, p_mood: ["good", "soso", "hard"].includes(mood) ? mood : "", p_place: /^[a-z]{1,12}$/.test(place) ? place : "", p_body: text });
+      return r.error ? out(r, 429) : out(r);
+    }
+    if (b.report) { const r = await rpc("ps_report", { p_code: b.code, p_days: [7, 30, 90].includes(b.report) ? b.report : 30 }); return out(r, r.error ? 403 : 200); }
+  } catch { return out({ error: "failed" }, 500); }
   if (!key) return out({ error: "not_ready" }, 503);
 
   const kind = KIND[b.kind], roles = (m: { role?: string }) => m?.role === "user" || m?.role === "assistant";

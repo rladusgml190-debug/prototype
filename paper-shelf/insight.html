@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>논문책장 사용 이야기</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(vendor/pretendard.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#f3f8fd;color:#0b2b4a;font:16px/1.6 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:880px;margin:0 auto;padding:32px 20px 64px}h1{margin:0;font-size:28px;line-height:1.3;letter-spacing:-.03em}h2{margin:48px 0 4px;font-size:20px;letter-spacing:-.02em}p{margin:0}.soft{color:#4a6580;font-size:15px}
+.set{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px}select,input[type=text],button{min-height:44px;padding:0 14px;border:1px solid #bcd3e8;border-radius:12px;background:#fff;color:inherit;font:inherit;font-size:16px}button{border-color:#0b6fc4;background:#0b6fc4;color:#fff;font-weight:600;cursor:pointer}
+.set label{display:flex;align-items:center;gap:8px;min-height:44px}.set input[type=checkbox]{width:20px;height:20px;accent-color:#0b6fc4}
+ul{margin:16px 0 0;padding:0;list-style:none}.bars li{display:grid;grid-template-columns:8.5em 1fr 5.5em;gap:12px;align-items:center;padding:6px 0}.bars i{display:block;height:16px;border-radius:0 4px 4px 0;background:#1583dc;min-width:2px}.bars b,td{font-variant-numeric:tabular-nums}.bars b{text-align:right;font-weight:600}
+.list li{padding:16px 0;border-top:1px solid #d3e2f0}.list li>b{display:block}.say{white-space:pre-wrap}
+.wide{overflow-x:auto;margin-top:16px}table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}th,td{padding:10px 8px;border-top:1px solid #d3e2f0;text-align:right;white-space:nowrap}th{color:#4a6580;font-weight:500;border:0}th:first-child,td:first-child{text-align:left}
+@media(max-width:560px){.bars li{grid-template-columns:6.5em 1fr 4.8em;gap:8px}}
+</style></head><body><main id="m"><h1>논문책장 사용 이야기</h1><p class="soft">불러오고 있어요.</p></main>
+<script>
+const API = 'https://neoisnzhuilcfqrgnewy.supabase.co/functions/v1/paper-shelf-ai', m = document.getElementById('m');
+const el = (t, a = {}, ...k) => { const n = document.createElement(t); for (const [x, v] of Object.entries(a)) x in n ? n[x] = v : n.setAttribute(x, v); n.append(...k.flat().filter(v => v != null)); return n; };
+const get = k => localStorage.getItem('ps-' + k) || '', device = get('device') || (() => { const d = crypto.randomUUID(); localStorage.setItem('ps-device', d); return d; })();
+const PLACE = { shelf: '책장', read: '논문 읽기', chat: '논문 채팅', notes: '독서노트', marks: '모은 표시', ask: '내 질문' }, MOOD = { good: '편해요', soso: '그저 그래요', hard: '불편해요' };
+const STUCK = { pdf_big: '32MB가 넘는 PDF를 넣으려 했어요', pdf_locked: '비밀번호가 걸린 PDF를 넣으려 했어요', pdf_broken: 'PDF가 열리지 않았어요', pdf_only: 'PDF가 아닌 파일을 골랐어요', pdf_twice: '이미 있는 논문을 또 넣으려 했어요', pdf_save: '논문을 보관하지 못했어요', pdf_scan: '스캔한 PDF라 형광펜이 글을 읽지 못했어요', full: '기기의 저장 공간이 가득 찼어요', save: '적은 것이 저장되지 않았어요', export: '노트를 파일로 저장하지 못했어요', no_marks: '표시가 없는데 노트를 쓰려 했어요', no_pick: '논문을 고르지 않고 물어보려 했어요', busy: '답이나 노트가 끝나기 전에 다시 눌렀어요', day_limit: '하루 AI 사용량을 다 썼어요', month_limit: '한 달 AI 사용량이 모두 찼어요', too_fast: '잠시 뒤에 다시 하라는 안내를 봤어요', ai_failed: 'AI가 답을 끝내지 못했어요', ai_off: 'AI를 쓸 수 없었어요', cut: '노트가 길어 일부가 빠졌어요', voice: '말하기가 되지 않았어요', slow: '책장이 늦게 열리거나 열리지 않았어요', crash: '화면에 오류가 났어요' };
+const stuck = v => STUCK[v] || (v.startsWith('dead_') ? `${PLACE[v.slice(5)] || ''} 화면에서 눌리지 않는 곳을 여러 번 눌렀어요` : v);
+const KIND = { chat: '채팅 답', write: '노트 쓰기', sort: '논문 정리' }, time = s => s < 60 ? Math.round(s) + '초' : s < 3600 ? Math.round(s / 60) + '분' : (s / 3600).toFixed(1) + '시간';
+const when = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '아직', who = c => '…' + c.slice(-4);
+let days = 30, mine = false, data;
+function login(text) {
+  const i = el('input', { type: 'text', autocomplete: 'off', maxLength: 20 }); i.setAttribute('aria-label', '연쌤 전용 코드');
+  m.replaceChildren(el('h1', {}, '논문책장 사용 이야기'), el('p', { className: 'soft' }, text), el('form', { className: 'set', onsubmit: e => { e.preventDefault(); load(i.value.trim().toUpperCase()); } }, i, el('button', {}, '열기')));
+}
+async function load(code = sessionStorage.getItem('ps-owner') || get('code')) {
+  if (!code) return login('연쌤 전용 코드를 적어 주세요.');
+  let r, j; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, device, report: days }) }); j = await r.json(); } catch { return login('연결되지 않았어요. 인터넷을 확인하고 다시 열어 주세요.'); }
+  if (j.error) return login({ owner: '이 화면은 연쌤 전용 코드로만 열려요.', bad_code: '코드를 확인해 주세요.', devices: '이 코드는 이미 기기 3대에서 쓰고 있어요.', too_fast: '10분 뒤에 다시 적어 주세요.' }[j.error] || '기록을 불러오지 못했어요. 조금 뒤에 다시 열어 주세요.');
+  sessionStorage.setItem('ps-owner', code); data = j; draw();
+}
+function bars(rows, show) { const top = Math.max(1, ...rows.map(r => r[1])); return el('ul', { className: 'bars' }, rows.map(([t, v]) => el('li', {}, el('span', {}, t), el('span', {}, v ? el('i', { style: `width:${v / top * 100}%` }) : null), el('b', {}, show(v))))); }
+function draw() {
+  const people = data.people.filter(p => mine || !p.me), codes = new Set(people.map(p => p.code)), rows = data.rows.filter(r => codes.has(r.code)), says = data.says.filter(s => codes.has(s.code));
+  const pick = (name, test = () => true) => rows.filter(r => r.name === name && test(r.val)), sum = (l, k = 'times') => l.reduce((n, r) => n + Number(r[k] || 0), 0), heads = l => new Set(l.map(r => r.code)).size;
+  const group = l => Object.values(l.reduce((o, r) => { (o[r.val] ||= { val: r.val, rows: [] }).rows.push(r); return o; }, {})), started = people.filter(p => p.devices), agreed = people.filter(p => p.logs), none = t => el('p', { className: 'soft' }, t);
+  const ai = group(pick('ai', v => v.endsWith('_ok'))), views = Object.keys(PLACE).map(k => [PLACE[k], sum(pick('view', v => v === k), 'total')]).filter(v => v[1]).sort((a, b) => b[1] - a[1]);
+  const hard = group(pick('stuck')).map(g => ({ t: stuck(g.val), n: sum(g.rows), p: heads(g.rows) })).concat(group(pick('ai', v => v.endsWith('_stop'))).map(g => ({ t: `${KIND[g.val.split('_')[0]]}를 기다리다 멈췄어요`.replace('답를', '답을'), n: sum(g.rows), p: heads(g.rows) }))).sort((a, b) => b.p - a.p || b.n - a.n);
+  m.replaceChildren(
+    el('h1', {}, started.length ? `${people.length}명 중 ${started.length}명이 책장을 열었어요` : '아직 책장을 연 분이 없어요'),
+    el('p', { className: 'soft' }, `사용 기록은 동의한 ${agreed.length}명의 것이에요.`),
+    el('div', { className: 'set' }, el('select', { ariaLabel: '기간', onchange: e => { days = +e.target.value; load(); } }, [7, 30, 90].map(d => el('option', { value: d, selected: d === days }, `최근 ${d}일`))), el('label', {}, el('input', { type: 'checkbox', checked: mine, onchange: e => { mine = e.target.checked; draw(); } }), '내 기록도 함께 보기')),
+    el('h2', {}, '불편했던 순간'), hard.length ? el('ul', { className: 'list' }, hard.map(h => el('li', {}, el('b', {}, h.t), el('span', { className: 'soft' }, `${h.p}명, ${h.n}번`)))) : none('아직 모인 기록이 없어요.'),
+    el('h2', {}, '보내 준 의견'), says.length ? el('ul', { className: 'list' }, says.map(s => el('li', {}, el('p', { className: 'say' }, s.body), el('span', { className: 'soft' }, [MOOD[s.mood], PLACE[s.place] && PLACE[s.place] + ' 화면', who(s.code), when(s.at)].filter(Boolean).join(', '))))) : none('책장의 ‘의견’에서 보낸 글이 여기에 모여요.'),
+    el('h2', {}, '어디까지 써 보았나요'), agreed.length ? bars([['책장 열기', heads(pick('open'))], ['논문 넣기', heads(pick('paper'))], ['표시하기', heads(pick('mark'))], ['논문 채팅', heads(pick('ai', v => v === 'chat_ok'))], ['노트 쓰기', heads(pick('note'))]], v => v + '명') : none('아직 모인 기록이 없어요.'),
+    el('h2', {}, '머문 시간'), views.length ? bars(views, time) : none('아직 모인 기록이 없어요.'),
+    el('h2', {}, 'AI를 기다린 시간'), ai.length ? el('ul', { className: 'list' }, ai.map(g => el('li', {}, el('b', {}, `${KIND[g.val.split('_')[0]]}: 평균 ${time(sum(g.rows, 'total') / sum(g.rows))}`), el('span', { className: 'soft' }, `${sum(g.rows)}번`)))) : none('아직 모인 기록이 없어요.'),
+    el('h2', {}, '한 분씩 보기'), none('코드 뒤 네 자리로 구분해요.'),
+    el('div', { className: 'wide' }, el('table', {}, el('thead', {}, el('tr', {}, ['코드', '기록', '쓴 날', '논문', '표시', '채팅', '노트', '마지막 사용'].map(t => el('th', {}, t)))), el('tbody', {}, people.map(p => { const r = rows.filter(r => r.code === p.code), n = (k, t = () => true) => r.filter(r => r.name === k && t(r.val)).reduce((a, r) => a + r.times, 0), has = p.logs > 0;
+      return el('tr', {}, el('td', {}, who(p.code) + (p.me ? ' (나)' : '')), el('td', {}, has ? '동의' : p.devices ? '없음' : '사용 전'), ...(has ? [Math.max(0, ...r.filter(r => r.name === 'open').map(r => r.days)) + '일', n('paper'), n('mark'), n('ai', v => v === 'chat_ok'), n('note'), when(r.map(r => r.last).sort().at(-1))] : ['', '', '', '', '', '']).map(v => el('td', {}, String(v)))); })))));
+}
+load();
+</script></body></html>
