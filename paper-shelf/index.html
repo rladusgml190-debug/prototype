@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>나의 논문 책장</title>
+<meta name="description" content="논문 PDF를 넣으면 AI가 주제별로 꽂아 주고, 밑줄 친 문장으로 논문들과 대화하는 나만의 책장">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a5be0">
+<meta property="og:title" content="나의 논문책장">
+<meta property="og:description" content="논문을 꽂고, 밑줄 긋고, 논문들과 이야기해요.">
+<meta property="og:url" content="https://rladusgml190-debug.github.io/prototype/paper-shelf/">
+<meta property="og:image" content="https://rladusgml190-debug.github.io/prototype/paper-shelf/og.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="논문책장">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="vendor/pretendard.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="share.css">
+</head><body>
+<div id="home">
+  <header class="top">
+    <h1><span>나의</span> <span>논문책장</span></h1>
+    <nav aria-label="화면">
+      <a href="#shelf" data-v="shelf">책장</a><a href="#ask" data-v="ask">내 질문</a><a href="#marks" data-v="marks">모은 표시</a><a href="#notes" data-v="notes">독서노트</a><a href="#chat" data-v="chat">논문 채팅</a>
+    </nav>
+    <button id="add" class="main">PDF 넣기</button>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+  </header>
+  <p id="notice" role="status" hidden></p>
+  <main>
+    <section id="v-ask" hidden><div id="askbox"></div></section>
+    <section id="v-shelf">
+      <div class="tools"><input id="q-shelf" type="search" placeholder="제목, 저자, 키워드로 찾기" aria-label="논문 찾기"></div>
+      <div id="jobs"></div>
+      <div id="shelves"></div>
+    </section>
+    <section id="v-marks" hidden>
+      <div class="tools">
+        <input id="q-marks" type="search" placeholder="밑줄과 생각에서 찾기" aria-label="표시 찾기">
+        <select id="f-shelf" aria-label="주제"></select>
+        <select id="f-paper" aria-label="논문"></select>
+        <div id="f-color" class="chips" role="group" aria-label="표시 색"></div>
+      </div>
+      <div class="bar"><span id="marks-count"></span><button id="write-marks" class="main">이 표시로 쓰기</button></div>
+      <div id="marks-list"></div>
+    </section>
+    <section id="v-notes" hidden>
+      <div id="notes-wrap"><div id="notes-side"><button id="new-note" class="main">새 노트 쓰기</button><button id="new-idea">논문 글감 추천</button><div id="notes-list"></div></div><article id="note"></article></div>
+    </section>
+    <section id="v-chat" hidden>
+      <div id="chat-wrap">
+        <div id="chat-side"><button id="new-chat" class="main">새 대화</button><div id="chat-list"></div></div>
+        <div id="chat">
+          <div id="chat-head"></div>
+          <div id="chat-log" tabindex="0" aria-label="대화"></div>
+          <form id="chat-box">
+            <div class="crow"><button type="button" id="c-mic" hidden>말하기</button><textarea id="c-text" rows="2" placeholder="논문에게 물어보세요" aria-label="물어볼 말"></textarea><button id="c-send" class="main">보내기</button></div>
+            <div class="cset"><label hidden><input type="checkbox" id="c-voice"> 답을 소리로 듣기</label><span id="c-tip" hidden>휴대폰에서는 자판의 마이크를 눌러 말로 적을 수 있어요.</span></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="reader" hidden>
+  <header class="rbar">
+    <div class="rtop"><button id="r-back" aria-label="앞 화면으로 돌아가기">돌아가기</button>
+    <strong id="r-title"></strong>
+    <span id="r-page"></span></div><div class="rtools"><button id="r-pen" aria-pressed="false">형광펜</button>
+    <button id="r-out" aria-label="작게">−</button><button id="r-in" aria-label="크게">+</button>
+    <button id="r-area" aria-pressed="false">그림 표시</button>
+    <button id="r-memo">쪽 메모</button>
+    <button id="r-panel" aria-pressed="false">내 표시 <b id="r-n">0</b></button></div>
+  </header>
+  <div id="r-colors" role="group" aria-label="형광펜 색" hidden></div>
+  <div class="rbody">
+    <div class="desk"><div id="pages" tabindex="0" aria-label="논문 본문"></div>
+    <div class="turn"><button id="r-prev" aria-label="앞 쪽으로">‹ 앞</button><input type="range" id="r-slide" min="1" max="1" value="1" aria-label="쪽 이동"><button id="r-next" aria-label="다음 쪽으로">다음 ›</button></div></div>
+    <aside id="panel" aria-label="내 표시와 생각">
+      <div class="phead"><strong>내 표시와 생각</strong><button id="p-close" aria-label="닫기">닫기</button></div>
+      <div id="p-list"></div>
+      <div class="pfoot"><label><input type="checkbox" id="r-done"> 다 읽었어요</label><button id="r-write" class="main">요약·노트 쓰기</button></div>
+    </aside>
+  </div>
+  <div id="pick" hidden role="toolbar" aria-label="선택한 글 표시하기"></div>
+</div>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="share.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="covers.js"></script>
+<script src="gloss.js"></script>
+<script src="air.js"></script>
+<script src="ink.js"></script>
+<script src="flight.js"></script>
+<script src="app.js"></script>
+</body></html>
