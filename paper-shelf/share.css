@@ -15,3 +15,4 @@
 #chat-log .me::before{content:"나";right:4px}
 #chat-log .it::before{content:"논문 AI";left:4px}
 #chat-log .it>.md{width:fit-content;max-width:92%;padding:12px 16px;border-radius:6px 20px 20px 20px;background:var(--tint)}
+#chat-log:has(>.me:first-child){padding-top:34px}#chat-log>.me:first-child{margin-top:0}
