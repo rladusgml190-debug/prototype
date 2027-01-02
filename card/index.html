@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>연말 손글씨 카드</title>
+<meta name="claude:search" content="연말 이메일 카드를 만드는 페이지입니다. 템플릿을 고르고 손글씨 글꼴과 문구를 정한 뒤, 지메일로 받는 사람을 골라 지금 보내거나 예약해서 보냅니다. 카드를 누르거나 끌면 표지가 열리고 안쪽 그림이 팝업북처럼 일어서며 글씨가 한 글자씩 써집니다. 크리스마스 카드, 새해 카드, 연하장.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Hi+Melody&family=Gamja+Flower&family=Poor+Story&family=Single+Day&family=East+Sea+Dokdo&family=Yeon+Sung&family=Nanum+Brush+Script&family=Cute+Font&family=Dokdo&family=Caveat:wght@500;700&family=Gowun+Dodum&display=swap">
+<style>
+:root{color-scheme:dark;--pine:#12332a;--pine2:#1b4638;--cream:#f7f1e6;--paper:#fffdf8;--ink:#23201c;--muted:#6d665c;--red:#e2463b;--line:#e2d8c6;
+  --ui:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--hand:"Nanum Pen Script","Gaegu",cursive}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--pine);color:var(--cream);font:16px/1.55 var(--ui);overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top))}
+header h1{margin:0;font:400 34px/1.05 var(--hand);color:var(--cream)}
+header p{margin:0;color:#b9cdbf;font-size:14px}
+#app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:0;min-height:calc(100% - 64px)}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr)}}
+
+/* stage */
+#stage{position:relative;container-type:size;min-height:520px;height:calc(100vh - 70px);max-height:900px;overflow:hidden;
+  background:radial-gradient(90% 70% at 50% 45%,#215a48 0%,var(--pine) 70%);touch-action:pan-y}
+@media(max-width:860px){#stage{height:min(62vh,540px);min-height:400px}.book{--W:min(46cqw,58cqh)}}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.book{--W:min(43cqw,58cqh);--H:calc(var(--W)*1.4);position:absolute;left:50%;top:50%;width:calc(var(--W)*2);height:var(--H);
+  margin-left:calc(var(--W)*-1);margin-top:calc(var(--H)*-.5);perspective:calc(var(--W)*5);
+  transform:translateX(calc(var(--W)*-.5*(1 - var(--p,0))));cursor:grab;user-select:none;-webkit-user-select:none}
+.book:active{cursor:grabbing}
+.shadow{position:absolute;left:calc(50% - 50%*var(--p,0));right:4%;bottom:calc(var(--W)*-.05);height:calc(var(--W)*.07);border-radius:50%;background:rgba(0,0,0,.3)}
+.page{position:absolute;top:0;height:100%;width:50%;border-radius:calc(var(--W)*.018);overflow:hidden}
+.right{left:50%;background:var(--pp,#fffdf8);box-shadow:0 calc(var(--W)*.03) calc(var(--W)*.08) rgba(0,0,0,.35)}
+.right::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.12),transparent 9%);pointer-events:none;z-index:3}
+.cover{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d;
+  transform:rotateY(calc(var(--p,0)*-178deg));z-index:5}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:calc(var(--W)*.018);overflow:hidden}
+.front{box-shadow:0 calc(var(--W)*.03) calc(var(--W)*.08) rgba(0,0,0,.4)}
+.front svg,.pop svg{display:block;width:100%;height:100%}
+.back{transform:rotateY(180deg);background:var(--bk,#f3ead9)}
+.back svg{position:absolute;inset:0;width:100%;height:100%;opacity:.9}
+.ttl{position:absolute;left:6%;right:6%;top:6%;text-align:center;font-size:calc(var(--W)*.15);line-height:1;color:var(--tc,#fff);
+  text-shadow:0 2px 0 rgba(0,0,0,.12);white-space:pre-line}
+.to{position:absolute;left:10%;right:10%;bottom:12%;font-size:calc(var(--W)*.11);line-height:1.1;color:var(--ik)}
+.to small{display:block;font-size:.55em;opacity:.7}
+.scene{position:absolute;left:0;right:0;top:0;height:44%;overflow:visible;perspective:calc(var(--W)*3)}
+.pop{position:absolute;left:0;right:0;bottom:0;height:100%;transform-origin:50% 100%;will-change:transform}
+.msg{position:absolute;left:9%;right:9%;top:47%;bottom:6%;color:var(--ik);overflow:hidden;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.msg .c{opacity:0;transition:opacity .25s}
+.msg .c.on{opacity:1}
+.msg .sig{display:block;text-align:right;margin-top:.4em}
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(10,24,19,.7);color:var(--cream);padding:8px 14px;border-radius:99px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+#tools{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+#tools button{background:rgba(10,24,19,.6);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:8px 14px;font-size:14px;min-height:40px}
+#tools button:hover{background:rgba(10,24,19,.85)}
+
+/* panel */
+#panel{background:var(--cream);color:var(--ink);display:flex;flex-direction:column;min-height:520px}
+#steps{display:flex;gap:4px;padding:12px 14px 0;overflow-x:auto;scrollbar-width:none}
+#steps button{flex:none;padding:9px 12px;border-radius:12px 12px 0 0;font-size:14px;color:var(--muted);border-bottom:3px solid transparent}
+#steps button.on{color:var(--ink);border-bottom-color:var(--red);font-weight:700}
+#steps button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--line);font-size:12px;margin-right:5px}
+#steps button.on b{background:var(--red);color:#fff}
+.sec{display:none;padding:16px 18px 8px;flex:1;overflow:auto}
+.sec.on{display:block}
+.sec h2{margin:0 0 4px;font:400 30px/1.05 var(--hand)}
+.sec>p.d{margin:0 0 14px;color:var(--muted);font-size:15px}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.tpls button{text-align:left;border-radius:12px;padding:6px;border:2px solid transparent;background:#fff}
+.tpls button.on{border-color:var(--red)}
+.tpls .th{aspect-ratio:5/7;border-radius:8px;overflow:hidden;position:relative}
+.tpls .th svg{width:100%;height:100%;display:block}
+.tpls span{display:block;font-size:14px;padding:6px 2px 2px;font-weight:700}
+.tpls small{display:block;font-size:13px;color:var(--muted);padding:0 2px 2px}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fonts button{background:#fff;border:2px solid transparent;border-radius:12px;padding:8px 12px;text-align:left;min-height:64px}
+.fonts button.on{border-color:var(--red)}
+.fonts .s{display:block;font-size:26px;line-height:1.1;color:var(--ink)}
+.fonts .n{display:block;font-size:13px;color:var(--muted)}
+.lbl{display:block;font-size:14px;font-weight:700;margin:16px 0 6px}
+.inks{display:flex;gap:8px;flex-wrap:wrap}
+.inks button{width:40px;height:40px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.inks button.on{box-shadow:0 0 0 3px var(--red)}
+input[type=text],input[type=email],input[type=datetime-local],textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:8px 12px;border-radius:99px;background:#fff;border:1.5px solid var(--line);font-size:14px;min-height:40px}
+.chips button:hover{border-color:var(--red)}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 140px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 18px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:15px}
+.btn.red{background:var(--red)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.count{font-size:13px;color:var(--muted);text-align:right;margin-top:4px}
+#who{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+#who li,#found li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:8px 10px}
+#who li div,#found li div{flex:1;line-height:1.3}
+#who li small,#found li small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#who li button,#found li button{min-width:44px;min-height:40px;border-radius:10px;font-size:14px;padding:0 10px;background:#f1ebe0}
+#found{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:280px;overflow:auto}
+.empty{color:var(--muted);font-size:14px;padding:10px;border:1.5px dashed var(--line);border-radius:10px;text-align:center}
+.note{font-size:14px;color:var(--muted);background:#fff;border-radius:10px;padding:10px 12px;margin-top:10px}
+.note b{color:var(--ink)}
+#log{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;font-size:14px}
+#log li.ok{color:#1d6b45}#log li.err{color:#b3261e}
+#log a{color:inherit}
+#sched{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+#sched li{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
+#sched li div{flex:1}
+.nav{display:flex;justify-content:space-between;gap:8px;padding:12px 18px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sum{background:#fff;border-radius:12px;padding:12px 14px;font-size:15px;margin-top:12px}
+.sum b{color:var(--red)}
+/* viewer */
+body.viewer header,body.viewer #panel{display:none}
+body.viewer #app{display:block;height:100%}
+body.viewer #stage{height:100vh;height:100dvh;max-height:none}
+body.viewer #tools{display:none}
+body.viewer .book{--W:min(47cqw,58cqh)}
+#from{position:absolute;left:0;right:0;top:max(18px,env(safe-area-inset-top));text-align:center;font:400 28px/1.1 var(--hand);color:var(--cream);display:none}
+body.viewer #from{display:block}
+@media(prefers-reduced-motion:reduce){.msg .c{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>연말 손글씨 카드</h1><p>템플릿을 고르고, 손글씨로 쓰고, 지메일로 보내요</p></div>
+</header>
+<main id="app">
+  <section id="stage" aria-label="카드 미리보기">
+    <canvas id="fx"></canvas>
+    <div id="from"></div>
+    <div class="book" id="book" role="button" tabindex="0" aria-label="카드 열기, 닫기">
+      <div class="shadow"></div>
+      <div class="page right" id="right">
+        <div class="scene" id="scene"></div>
+        <div class="msg" id="msg"></div>
+      </div>
+      <div class="cover" id="cover">
+        <div class="face front" id="front"></div>
+        <div class="face back" id="back"></div>
+      </div>
+    </div>
+    <div id="hint">카드를 누르거나 옆으로 끌어서 열어보세요</div>
+    <div id="tools"><button id="replay" type="button">다시 써보기</button><button id="toggle" type="button">열기</button></div>
+  </section>
+
+  <section id="panel" aria-label="카드 만들기">
+    <nav id="steps">
+      <button data-s="0" class="on"><b>1</b>템플릿</button>
+      <button data-s="1"><b>2</b>손글씨</button>
+      <button data-s="2"><b>3</b>문구</button>
+      <button data-s="3"><b>4</b>받는 사람</button>
+      <button data-s="4"><b>5</b>보내기</button>
+    </nav>
+
+    <div class="sec on" data-s="0">
+      <h2>어떤 카드로 보낼까요</h2>
+      <p class="d">고르면 왼쪽 카드가 바로 바뀌어요. 표지 글귀도 바꿀 수 있어요.</p>
+      <div class="tpls" id="tpls"></div>
+      <label class="lbl" for="title">표지 글귀</label>
+      <textarea id="title" maxlength="40" rows="2" style="min-height:0"></textarea>
+    </div>
+
+    <div class="sec" data-s="1">
+      <h2>손글씨 고르기</h2>
+      <p class="d">카드 안쪽 글씨와 표지 글귀에 같이 쓰여요.</p>
+      <div class="fonts" id="fonts"></div>
+      <span class="lbl">잉크 색</span>
+      <div class="inks" id="inks"></div>
+    </div>
+
+    <div class="sec" data-s="2">
+      <h2>무슨 말을 쓸까요</h2>
+      <p class="d">직접 쓰거나, 준비된 문구를 골라 고쳐 써도 돼요.</p>
+      <div class="chips" id="presets"></div>
+      <label class="lbl" for="msgIn">카드 안 문구</label>
+      <textarea id="msgIn" maxlength="400"></textarea>
+      <div class="count" id="cnt"></div>
+      <label class="lbl" for="fromIn">보내는 사람 (카드 끝 서명)</label>
+      <input type="text" id="fromIn" maxlength="30">
+    </div>
+
+    <div class="sec" data-s="3">
+      <h2>누구에게 보낼까요</h2>
+      <p class="d">한 사람씩 따로 보내져서, 카드 안에 받는 사람 이름이 들어가요.</p>
+      <button class="btn ghost" id="loadGm" type="button">지메일에서 자주 보낸 사람 불러오기</button>
+      <div id="gmNote"></div>
+      <ul id="found"></ul>
+      <span class="lbl">직접 추가</span>
+      <div class="row"><input type="text" id="addName" placeholder="이름" maxlength="30"><input type="email" id="addMail" placeholder="이메일 주소"><button class="btn" id="addBtn" type="button">추가</button></div>
+      <span class="lbl" id="whoL">받는 사람</span>
+      <ul id="who"></ul>
+    </div>
+
+    <div class="sec" data-s="4">
+      <h2>언제 보낼까요</h2>
+      <p class="d">지금 바로 보내거나, 원하는 날짜와 시간에 맞춰 예약해요.</p>
+      <div class="chips" id="mode"><button data-m="now" class="on">지금 보내기</button><button data-m="later">예약 보내기</button></div>
+      <div id="laterBox" hidden>
+        <span class="lbl">빠른 선택</span>
+        <div class="chips" id="quick"></div>
+        <label class="lbl" for="at">보낼 날짜와 시간</label>
+        <input type="datetime-local" id="at">
+      </div>
+      <label class="lbl" for="subj">메일 제목</label>
+      <input type="text" id="subj" maxlength="80">
+      <div class="sum" id="sum"></div>
+      <div class="row" style="margin-top:12px"><button class="btn red" id="send" type="button">보내기</button></div>
+      <div id="gmState"></div>
+      <ul id="log"></ul>
+      <span class="lbl" id="schedL" hidden>예약해 둔 카드</span>
+      <ul id="sched"></ul>
+    </div>
+
+    <div class="nav"><button class="btn ghost" id="prev" type="button">이전</button><button class="btn" id="next" type="button">다음</button></div>
+  </section>
+</main>
+
+<script>
+{
+const VIEW = 'https://rladusgml190-debug.github.io/prototype/card/';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg = (vb, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" preserveAspectRatio="xMidYMid slice">${inner}</svg>`;
+
+/* ---------- drawing helpers ---------- */
+const tree = (x, y, s, c = '#1f5443', c2 = '#173f33') =>
+  `<path d="M${x} ${y-s*1.9}L${x+s*.55} ${y-s*1.15}H${x+s*.3}L${x+s*.8} ${y-s*.45}H${x+s*.45}L${x+s} ${y}H${x-s}L${x-s*.45} ${y-s*.45}H${x-s*.8}L${x-s*.3} ${y-s*1.15}H${x-s*.55}Z" fill="${c}"/>` +
+  `<path d="M${x} ${y-s*1.9}L${x+s*.55} ${y-s*1.15}H${x+s*.3}L${x+s*.8} ${y-s*.45}H${x+s*.45}L${x+s} ${y}H${x}Z" fill="${c2}"/>` +
+  `<path d="M${x-s*.55} ${y-s*1.15}Q${x} ${y-s*1.05} ${x+s*.55} ${y-s*1.15}M${x-s*.8} ${y-s*.45}Q${x} ${y-s*.32} ${x+s*.8} ${y-s*.45}" stroke="#fff" stroke-width="${s*.09}" fill="none" stroke-linecap="round" opacity=".9"/>`;
+const house = (x, y, w, h, wall, roof) =>
+  `<rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${wall}"/><path d="M${x-w*.12} ${y-h}L${x+w/2} ${y-h-w*.55}L${x+w*1.12} ${y-h}Z" fill="${roof}"/>` +
+  `<path d="M${x-w*.12} ${y-h}L${x+w/2} ${y-h-w*.55}L${x+w*1.12} ${y-h}" stroke="#fff" stroke-width="${w*.1}" fill="none" stroke-linejoin="round"/>` +
+  `<rect x="${x+w*.18}" y="${y-h*.72}" width="${w*.26}" height="${w*.26}" fill="#ffcf6b"/><rect x="${x+w*.58}" y="${y-h*.72}" width="${w*.26}" height="${w*.26}" fill="#ffcf6b"/><rect x="${x+w*.38}" y="${y-h*.4}" width="${w*.24}" height="${h*.4}" fill="#7a3b2a"/>`;
+const flower = (x, y, r, c = '#c8222f', c2 = '#a0151f') => {
+  let p = '';
+  for (let i = 0; i < 5; i++) { const a = i * 72 * Math.PI / 180; p += `<circle cx="${(x + Math.cos(a) * r * .62).toFixed(1)}" cy="${(y + Math.sin(a) * r * .62).toFixed(1)}" r="${r * .56}" fill="${i % 2 ? c2 : c}"/>`; }
+  return p + `<circle cx="${x}" cy="${y}" r="${r * .34}" fill="#f2c14e"/><circle cx="${x}" cy="${y}" r="${r * .16}" fill="#e09a2b"/>`;
+};
+const leaf = (x, y, l, a, c = '#2f6b4f') => `<ellipse cx="${x}" cy="${y}" rx="${l}" ry="${l * .42}" fill="${c}" transform="rotate(${a} ${x} ${y})"/><path d="M${x - l * .9} ${y}H${x + l * .9}" stroke="rgba(255,255,255,.25)" stroke-width="2" transform="rotate(${a} ${x} ${y})"/>`;
+const sheep = (x, y, s, face = '#3b2b2b') => {
+  const puffs = [[-.5, 0], [-.2, -.3], [.2, -.32], [.5, -.05], [.35, .25], [-.05, .3], [-.42, .26], [0, 0]];
+  return `<rect x="${x - s * .35}" y="${y + s * .2}" width="${s * .12}" height="${s * .42}" rx="${s * .05}" fill="${face}"/><rect x="${x + s * .22}" y="${y + s * .2}" width="${s * .12}" height="${s * .42}" rx="${s * .05}" fill="${face}"/>` +
+    puffs.map(([a, b]) => `<circle cx="${x + a * s}" cy="${y + b * s}" r="${s * .34}" fill="#fffaf3" stroke="#e8d9c8" stroke-width="${s * .03}"/>`).join('') +
+    `<ellipse cx="${x + s * .78}" cy="${y - s * .12}" rx="${s * .24}" ry="${s * .3}" fill="${face}"/><ellipse cx="${x + s * .6}" cy="${y - s * .32}" rx="${s * .13}" ry="${s * .06}" fill="${face}" transform="rotate(-30 ${x + s * .6} ${y - s * .32})"/>` +
+    `<circle cx="${x + s * .74}" cy="${y - s * .38}" r="${s * .16}" fill="#fffaf3"/><circle cx="${x + s * .88}" cy="${y - s * .38}" r="${s * .13}" fill="#fffaf3"/>` +
+    `<circle cx="${x + s * .74}" cy="${y - s * .16}" r="${s * .04}" fill="#fff"/><circle cx="${x + s * .88}" cy="${y - s * .16}" r="${s * .04}" fill="#fff"/><ellipse cx="${x + s * .82}" cy="${y + s * .02}" rx="${s * .07}" ry="${s * .04}" fill="#f19aa0"/>`;
+};
+const stars = (n, seed, w, h, c = '#fff') => { let s = '', r = seed; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < n; i++) s += `<circle cx="${(rnd() * w).toFixed(0)}" cy="${(rnd() * h).toFixed(0)}" r="${(rnd() * 2 + .8).toFixed(1)}" fill="${c}" opacity="${(rnd() * .6 + .3).toFixed(2)}"/>`; return s; };
+
+/* ---------- templates ---------- */
+const T = [
+ {id:'snow', name:'눈 오는 밤', sub:'크리스마스', title:'Merry\nChristmas', tc:'#fdf3d4', pp:'#fffdf8', bk:'#e8eef7', fx:'snow', ink:'#1f3a6b',
+  cover: svg('0 0 500 700', `<defs><linearGradient id="snowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2147"/><stop offset="1" stop-color="#3b6398"/></linearGradient></defs>
+   <rect width="500" height="700" fill="url(#snowg)"/>${stars(40, 7, 500, 380)}
+   <circle cx="380" cy="300" r="96" fill="#fdf3d4" opacity=".1"/><circle cx="380" cy="300" r="58" fill="#fdf3d4"/><circle cx="398" cy="288" r="10" fill="#efe1b8"/>
+   <path d="M0 520Q130 455 260 505T500 470V700H0Z" fill="#c9d8ee"/>${tree(70, 520, 46, '#24524a', '#1b4039')}${tree(440, 488, 38, '#24524a', '#1b4039')}
+   ${house(150, 560, 70, 52, '#e8e1d4', '#b8342c')}${house(270, 548, 56, 44, '#f3ecdf', '#2a4c7a')}
+   <path d="M0 580Q180 520 320 575T500 560V700H0Z" fill="#fff"/>${tree(380, 610, 54)}${tree(100, 640, 40)}
+   <path d="M0 640Q250 600 500 650V700H0Z" fill="#eef3fb"/>`),
+  pop: [
+   svg('0 0 500 320', `<path d="M0 320L90 150L160 230L250 90L340 220L410 140L500 260V320Z" fill="#c9d8ee"/><path d="M250 90L215 145L250 130L280 150ZM90 150L70 190L95 180L110 195Z" fill="#fff"/>`),
+   svg('0 0 500 320', `${tree(60, 320, 70)}${tree(170, 320, 54, '#2a6050', '#1f4a3d')}${tree(330, 320, 62, '#2a6050', '#1f4a3d')}${tree(450, 320, 76)}<circle cx="250" cy="70" r="16" fill="#f2c14e"/>`),
+   svg('0 0 500 320', `<path d="M0 320V270Q250 230 500 270V320Z" fill="#fff"/><circle cx="250" cy="250" r="44" fill="#fff" stroke="#dbe5f2" stroke-width="4"/><circle cx="250" cy="180" r="32" fill="#fff" stroke="#dbe5f2" stroke-width="4"/>
+    <circle cx="240" cy="174" r="4" fill="#23201c"/><circle cx="260" cy="174" r="4" fill="#23201c"/><path d="M250 184l18 5-18 4z" fill="#e8823a"/><path d="M220 205Q250 222 280 205L284 216Q250 232 216 216Z" fill="#c8372d"/><rect x="276" y="210" width="12" height="34" rx="5" fill="#c8372d"/>`)
+  ]},
+ {id:'sun', name:'새해 해돋이', sub:'새해 인사', title:'Happy\nNew Year', tc:'#fff7e8', pp:'#fffaf2', bk:'#fbe6d0', fx:'spark', ink:'#7a1f2b',
+  cover: svg('0 0 500 700', `<defs><linearGradient id="sung" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6a65a"/><stop offset=".6" stop-color="#f7d28f"/><stop offset="1" stop-color="#fbe9c4"/></linearGradient></defs>
+   <rect width="500" height="700" fill="url(#sung)"/><circle cx="250" cy="420" r="150" fill="#fff3d6" opacity=".35"/><circle cx="250" cy="420" r="96" fill="#d8342c"/>
+   <path d="M60 300q30-18 60 0q20-14 45 2q-40 10-105-2z" fill="#fff7e8"/><path d="M330 250q30-16 58 0q22-12 42 4q-50 8-100-4z" fill="#fff7e8"/>
+   <path d="M150 220l14 8 14-8M190 205l10 6 10-6" stroke="#5b2a1f" stroke-width="3" fill="none" stroke-linecap="round"/>
+   <path d="M0 470L110 380L190 450L280 360L380 450L500 390V700H0Z" fill="#3b5577"/><path d="M280 360L250 395L282 385L305 400Z" fill="#fff" opacity=".7"/>
+   <path d="M0 540L90 480L200 545L320 470L430 530L500 500V700H0Z" fill="#26405f"/>
+   <path d="M0 610Q60 580 120 610T240 610T360 610T500 605V700H0Z" fill="#17283f"/>
+   <path d="M30 615q20-16 40 0M150 618q20-16 40 0M270 615q20-16 40 0M390 612q20-16 40 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`),
+  pop: [
+   svg('0 0 500 320', `<circle cx="250" cy="190" r="96" fill="#d8342c"/>${[...Array(12)].map((_, i) => { const a = i * 30 * Math.PI / 180; return `<path d="M${250 + Math.cos(a) * 112} ${190 + Math.sin(a) * 112}L${250 + Math.cos(a) * 140} ${190 + Math.sin(a) * 140}" stroke="#f2a33a" stroke-width="8" stroke-linecap="round"/>`; }).join('')}`),
+   svg('0 0 500 320', `<path d="M0 320L120 170L200 250L300 140L400 240L500 180V320Z" fill="#3b5577"/><path d="M300 140L270 180L300 170L325 186Z M120 170L100 200 122 192 140 206Z" fill="#fff" opacity=".75"/>`),
+   svg('0 0 500 320', `<path d="M0 320V260Q60 230 120 260T240 260T360 260T500 255V320Z" fill="#17283f"/><path d="M30 265q20-18 40 0M150 268q20-18 40 0M270 265q20-18 40 0M390 262q20-18 40 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>`)
+  ]},
+ {id:'sheep', name:'정미년 양', sub:'2027 새해', title:'새해 복\n많이 받아요', tc:'#7a1f2b', pp:'#fffaf6', bk:'#fbe4dc', fx:'spark', ink:'#5b2a1f',
+  cover: svg('0 0 500 700', `<rect width="500" height="700" fill="#f8ddd0"/>${stars(30, 3, 500, 420, '#fff')}
+   <circle cx="90" cy="300" r="30" fill="#fff" opacity=".5"/><circle cx="420" cy="250" r="44" fill="#fff" opacity=".45"/>
+   <path d="M0 520Q250 420 500 520V700H0Z" fill="#f0b9a3"/><path d="M0 600Q250 540 500 610V700H0Z" fill="#e79c86"/>
+   ${sheep(230, 500, 120)}<path d="M290 440q30 16 58 0l6 18q-34 18-70 0z" fill="#c8372d"/><rect x="330" y="452" width="16" height="44" rx="6" fill="#c8372d"/>
+   ${flower(70, 610, 20, '#fff6ea', '#f6e3cf')}${flower(430, 630, 24, '#fff6ea', '#f6e3cf')}`),
+  pop: [
+   svg('0 0 500 320', `<path d="M0 320V200Q250 120 500 200V320Z" fill="#f0b9a3"/><circle cx="100" cy="90" r="34" fill="#fff" opacity=".8"/><circle cx="410" cy="70" r="26" fill="#fff" opacity=".8"/>`),
+   svg('0 0 500 320', `${sheep(200, 220, 92)}`),
+   svg('0 0 500 320', `<path d="M0 320V280Q250 250 500 280V320Z" fill="#e79c86"/>${flower(60, 280, 22)}${flower(440, 285, 26)}${flower(120, 300, 14, '#fff6ea', '#f6e3cf')}`)
+  ]},
+ {id:'camellia', name:'동백 편지', sub:'감사 인사', title:'고마운\n한 해', tc:'#fdf3d4', pp:'#fffdf7', bk:'#e6efe9', fx:'petal', ink:'#1f4a3a',
+  cover: svg('0 0 500 700', `<rect width="500" height="700" fill="#1e4636"/>${stars(36, 11, 500, 700, '#e7c66a')}
+   ${leaf(120, 430, 60, -30)}${leaf(200, 380, 56, 20, '#3d7d5f')}${leaf(330, 470, 64, 40)}${leaf(390, 400, 50, -20, '#3d7d5f')}${leaf(180, 560, 58, 10)}${leaf(350, 590, 54, -40, '#3d7d5f')}
+   ${flower(160, 470, 62)}${flower(330, 400, 50)}${flower(280, 560, 70)}${flower(420, 520, 38)}${flower(90, 600, 34)}`),
+  pop: [
+   svg('0 0 500 320', `<path d="M40 300Q200 150 470 120" stroke="#5b3b2a" stroke-width="10" fill="none" stroke-linecap="round"/>${leaf(150, 200, 40, -30)}${leaf(300, 150, 42, 20, '#3d7d5f')}${leaf(420, 140, 36, -10)}${leaf(220, 230, 38, 40, '#3d7d5f')}`),
+   svg('0 0 500 320', `${flower(200, 190, 52)}${flower(360, 140, 42)}${flower(110, 250, 34)}`),
+   svg('0 0 500 320', `${leaf(80, 300, 50, -10)}${leaf(420, 300, 50, 15, '#3d7d5f')}${flower(270, 290, 34, '#e0454f', '#c8222f')}`)
+  ]},
+ {id:'wreath', name:'초록 리스', sub:'크리스마스', title:'Season\'s\nGreetings', tc:'#7a1f2b', pp:'#fffdf8', bk:'#f1e9da', fx:'snow', ink:'#2b5a43',
+  cover: svg('0 0 500 700', `<rect width="500" height="700" fill="#f7efe2"/>${[...Array(26)].map((_, i) => { const a = i / 26 * Math.PI * 2, x = 250 + Math.cos(a) * 130, y = 400 + Math.sin(a) * 130; return leaf(x.toFixed(0), y.toFixed(0), 34, (a * 180 / Math.PI + 90 + (i % 2 ? 30 : -30)).toFixed(0), i % 2 ? '#2b5a43' : '#3f7a59'); }).join('')}
+   ${[...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2 + .3; return `<circle cx="${(250 + Math.cos(a) * 128).toFixed(0)}" cy="${(400 + Math.sin(a) * 128).toFixed(0)}" r="11" fill="#c0262d"/>`; }).join('')}
+   <path d="M250 530L200 500Q190 540 215 555ZM250 530L300 500Q310 540 285 555Z" fill="#c0262d"/><path d="M245 532L215 600L232 598ZM255 532L285 600L268 598Z" fill="#a31d24"/><circle cx="250" cy="530" r="13" fill="#a31d24"/>`),
+  pop: [
+   svg('0 0 500 320', `${[...Array(14)].map((_, i) => { const a = Math.PI + i / 13 * Math.PI, x = 250 + Math.cos(a) * 170, y = 300 + Math.sin(a) * 170; return leaf(x.toFixed(0), y.toFixed(0), 30, (a * 180 / Math.PI + 90).toFixed(0), i % 2 ? '#2b5a43' : '#3f7a59'); }).join('')}`),
+   svg('0 0 500 320', `<rect x="150" y="150" width="34" height="150" rx="6" fill="#f6efe2" stroke="#e2d8c6" stroke-width="3"/><rect x="233" y="110" width="34" height="190" rx="6" fill="#c0262d"/><rect x="316" y="160" width="34" height="140" rx="6" fill="#f6efe2" stroke="#e2d8c6" stroke-width="3"/>
+    <path d="M167 120q-12 16 0 26q12-10 0-26zM250 78q-14 18 0 30q14-12 0-30zM333 130q-12 16 0 26q12-10 0-26z" fill="#f2a33a"/>`),
+   svg('0 0 500 320', `${leaf(150, 300, 44, -20)}${leaf(220, 305, 40, 25, '#3f7a59')}${leaf(290, 305, 40, -25)}${leaf(360, 300, 44, 20, '#3f7a59')}<circle cx="250" cy="292" r="12" fill="#c0262d"/><circle cx="268" cy="300" r="10" fill="#c0262d"/><circle cx="234" cy="302" r="10" fill="#c0262d"/>`)
+  ]}
+];
+const FONTS = [
+ ['Nanum Pen Script', '나눔펜', 1.3], ['Gaegu', '개구쟁이', 1.0], ['Hi Melody', '하이멜로디', 1.15], ['Gamja Flower', '감자꽃', 1.0],
+ ['Poor Story', '푸어스토리', 1.0], ['Single Day', '싱글데이', 1.0], ['East Sea Dokdo', '동해독도', 1.35], ['Yeon Sung', '연성', 1.0],
+ ['Nanum Brush Script', '나눔붓', 1.3], ['Cute Font', '큐트폰트', 1.3], ['Dokdo', '독도', 1.2], ['Caveat', 'Caveat · 영문', 1.15]
+];
+const INKS = [['#23201c', '먹색'], ['#1f3a6b', '남색'], ['#7a1f2b', '버건디'], ['#a67c2e', '금색'], ['#2b5a43', '초록'], ['#c8372d', '빨강']];
+const PRESETS = [
+ ['가족에게', '올 한 해도 곁에 있어줘서 고마워요.\n새해에는 웃는 날이 더 많기를,\n늘 건강하고 행복하세요.\n사랑해요!'],
+ ['친구에게', '1년 동안 정말 수고 많았어!\n바쁜 와중에도 챙겨줘서 고마웠어.\n2027년엔 더 자주 보자.\n메리 크리스마스!'],
+ ['감사 인사', '한 해 동안 베풀어주신 배려와 도움에\n진심으로 감사드립니다.\n새해에도 건강과 행복이 가득하시길 바랍니다.'],
+ ['새해 덕담', '정미년 새해 복 많이 받으세요.\n계획하신 모든 일이 술술 풀리는\n따뜻한 한 해 되시길 바랍니다.'],
+ ['To my students', 'Dear students,\nthank you for a wonderful year of learning together.\nWishing you health, joy and bold new beginnings in 2027.\nHappy New Year!'],
+ ['Merry Christmas', 'Merry Christmas and a Happy New Year!\nMay your holidays be warm and bright,\nfull of good food and good people.']
+];
+
+/* ---------- state ---------- */
+const DEF = {t: 'snow', f: 'Nanum Pen Script', ink: '#1f3a6b', title: T[0].title, msg: PRESETS[0][1], from: '연희', to: [], mode: 'now', at: '', subj: '', step: 0};
+let S = {...DEF};
+try { Object.assign(S, JSON.parse(localStorage.getItem('yecard') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('yecard', JSON.stringify(S)); } catch (e) {} };
+const tpl = () => T.find(x => x.id === S.t) || T[0];
+const fontOf = n => FONTS.find(f => f[0] === n) || FONTS[0];
+const fam = n => `"${n}","Nanum Pen Script","Gaegu",cursive`;
+
+/* ---------- viewer data in hash ---------- */
+const enc = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const dec = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); };
+let VIEWER = null;
+const hm = location.hash.match(/^#c=([A-Za-z0-9_-]+)/);
+if (hm) { try { const d = dec(hm[1]); VIEWER = d; S = {...DEF, t: d.t, f: d.f, ink: d.i, title: d.ti, msg: d.m, from: d.fr, to: [{name: d.to || '', email: ''}]}; document.body.classList.add('viewer'); } catch (e) { VIEWER = null; } }
+
+/* ---------- card render ---------- */
+const book = $('book');
+let P = 0, anim = null, written = false;
+function toName() { return VIEWER ? (S.to[0]?.name || '') : (S.to[0]?.name || '소중한 당신'); }
+function renderCard() {
+  const t = tpl(), f = fontOf(S.f);
+  book.style.setProperty('--pp', t.pp); book.style.setProperty('--bk', t.bk); book.style.setProperty('--tc', t.tc); book.style.setProperty('--ik', S.ink);
+  book.style.fontFamily = fam(f[0]);
+  $('front').innerHTML = t.cover + `<div class="ttl"></div>`;
+  $('front').querySelector('.ttl').textContent = S.title;
+  $('front').querySelector('.ttl').style.fontSize = `calc(var(--W)*${(.14 * f[2]).toFixed(3)})`;
+  $('back').innerHTML = t.cover.replace('<svg ', '<svg style="opacity:.14" ') + `<div class="to"><small>To.</small></div>`;
+  $('back').querySelector('.to').append(toName());
+  $('back').querySelector('.to').style.fontSize = `calc(var(--W)*${(.1 * f[2]).toFixed(3)})`;
+  $('scene').innerHTML = t.pop.map(s => `<div class="pop">${s}</div>`).join('');
+  const m = $('msg'); m.innerHTML = '';
+  [...S.msg].forEach(ch => { const s = document.createElement('span'); s.className = 'c'; s.textContent = ch; m.append(s); });
+  const sg = document.createElement('span'); sg.className = 'c sig'; sg.textContent = S.from ? `— ${S.from}` : ''; m.append(sg);
+  fitMsg(); written = false; setP(P); startFx();
+  if (P >= .999) writeOut(true);
+  if ($('from')) $('from').textContent = VIEWER && S.from ? `${S.from}님이 보낸 카드` : '';
+}
+function fitMsg() {
+  const m = $('msg'), W = book.getBoundingClientRect().width / 2 || 300, sc = fontOf(S.f)[2];
+  let fs = W * .072 * sc; m.style.fontSize = fs + 'px'; m.style.lineHeight = '1.32';
+  for (let i = 0; i < 30 && m.scrollHeight > m.clientHeight + 1; i++) { fs *= .93; m.style.fontSize = fs + 'px'; }
+}
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const backOut = x => { const c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+function setP(p) {
+  P = p; book.style.setProperty('--p', p.toFixed(4));
+  [...$('scene').children].forEach((el, i) => { const k = clamp((p - .35 - i * .12) / .4); el.style.transform = `rotateX(${(-90 * (1 - backOut(k))).toFixed(2)}deg)`; el.style.opacity = k > 0 ? 1 : 0; });
+  $('toggle').textContent = p > .5 ? '닫기' : '열기';
+  $('hint').style.opacity = p > .05 ? 0 : 1;
+  if (p >= .999 && !written) writeOut();
+  if (p < .6 && written) { written = false; [...$('msg').children].forEach(c => c.classList.remove('on')); }
+}
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let wt = [];
+function writeOut(instant) {
+  written = true; wt.forEach(clearTimeout); wt = [];
+  const cs = [...$('msg').children];
+  if (instant || RM) { cs.forEach(c => c.classList.add('on')); return; }
+  cs.forEach((c, i) => wt.push(setTimeout(() => c.classList.add('on'), 120 + i * 45)));
+}
+function animTo(target, dur = 1300) {
+  cancelAnimationFrame(anim); const from = P, t0 = performance.now();
+  if (RM) { setP(target); return; }
+  const step = now => { const k = clamp((now - t0) / dur), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; setP(from + (target - from) * e); if (k < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+// drag / click
+let drag = null;
+book.addEventListener('pointerdown', e => { drag = {x: e.clientX, p: P, moved: false}; book.setPointerCapture(e.pointerId); cancelAnimationFrame(anim); });
+book.addEventListener('pointermove', e => { if (!drag) return; const dx = drag.x - e.clientX, W = book.getBoundingClientRect().width / 2; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved) setP(clamp(drag.p + dx / (W * 1.1))); });
+book.addEventListener('pointerup', () => { if (!drag) return; const d = drag; drag = null; if (!d.moved) animTo(P > .5 ? 0 : 1); else animTo(P > .45 ? 1 : 0, 600); });
+book.addEventListener('pointercancel', () => { drag = null; animTo(P > .45 ? 1 : 0, 600); });
+book.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); animTo(P > .5 ? 0 : 1); } });
+$('toggle').onclick = () => animTo(P > .5 ? 0 : 1);
+$('replay').onclick = () => { if (P < .999) animTo(1); else { written = false; [...$('msg').children].forEach(c => c.classList.remove('on')); writeOut(); } };
+const ro = new ResizeObserver(() => fitMsg()); ro.observe(book);
+
+/* ---------- particles ---------- */
+const cv = $('fx'), cx = cv.getContext('2d'); let parts = [], fxRaf = 0;
+function startFx() {
+  cancelAnimationFrame(fxRaf); const kind = tpl().fx;
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  parts = [...Array(RM ? 0 : 70)].map(() => ({x: Math.random() * r.width, y: Math.random() * r.height, s: Math.random() * 2.6 + 1, v: Math.random() * .6 + .3, a: Math.random() * 6}));
+  cx.clearRect(0, 0, r.width, r.height);
+  const col = kind === 'spark' ? '#f6d68a' : kind === 'petal' ? '#e0454f' : '#ffffff';
+  const loop = () => {
+    cx.clearRect(0, 0, r.width, r.height); cx.fillStyle = col;
+    for (const p of parts) {
+      p.y += p.v; p.a += .02; p.x += Math.sin(p.a) * .4; if (p.y > r.height + 6) { p.y = -6; p.x = Math.random() * r.width; }
+      cx.globalAlpha = kind === 'spark' ? .4 + .5 * Math.abs(Math.sin(p.a * 2)) : .8;
+      cx.beginPath(); if (kind === 'petal') cx.ellipse(p.x, p.y, p.s * 1.6, p.s, p.a, 0, 7); else cx.arc(p.x, p.y, p.s, 0, 7); cx.fill();
+    }
+    fxRaf = requestAnimationFrame(loop);
+  };
+  if (parts.length) loop();
+}
+addEventListener('resize', () => startFx());
+
+/* ---------- editor ---------- */
+function stepTo(i) {
+  S.step = i; save();
+  document.querySelectorAll('#steps button').forEach(b => b.classList.toggle('on', +b.dataset.s === i));
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', +s.dataset.s === i));
+  $('prev').style.visibility = i ? 'visible' : 'hidden'; $('next').style.visibility = i < 4 ? 'visible' : 'hidden';
+  if (i === 2 || i === 3) { if (P < .999) animTo(1); } else if (i === 0 && P > .5) animTo(0);
+  if (i === 4) { sum(); loadSched(); }
+}
+document.querySelectorAll('#steps button').forEach(b => b.onclick = () => stepTo(+b.dataset.s));
+$('prev').onclick = () => stepTo(Math.max(0, S.step - 1)); $('next').onclick = () => stepTo(Math.min(4, S.step + 1));
+
+function drawTpls() {
+  $('tpls').innerHTML = T.map(t => `<button data-t="${t.id}" class="${t.id === S.t ? 'on' : ''}"><div class="th">${t.cover.replace(/id="(\w+)"/g, 'id="th$1"').replace(/url\(#(\w+)\)/g, 'url(#th$1)')}</div><span>${t.name}</span><small>${t.sub}</small></button>`).join('');
+  $('tpls').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const old = tpl(); S.t = b.dataset.t; const t = tpl();
+    if (!S.title || S.title === old.title) S.title = t.title;
+    if (S.ink === old.ink) S.ink = t.ink;
+    $('title').value = S.title; save(); drawTpls(); drawInks(); renderCard(); if (P > .5) animTo(0);
+  });
+}
+function drawFonts() {
+  $('fonts').innerHTML = FONTS.map(f => `<button data-f="${f[0]}" class="${f[0] === S.f ? 'on' : ''}"><span class="s" style="font-family:${esc(fam(f[0]))};font-size:${(24 * f[2]).toFixed(0)}px">고마워요 Thanks</span><span class="n">${f[1]}</span></button>`).join('');
+  $('fonts').querySelectorAll('button').forEach(b => b.onclick = () => { S.f = b.dataset.f; save(); drawFonts(); document.fonts.load(`20px "${S.f}"`).finally(renderCard); });
+}
+function drawInks() {
+  $('inks').innerHTML = INKS.map(([c, n]) => `<button style="--c:${c}" data-c="${c}" class="${c === S.ink ? 'on' : ''}" aria-label="${n}" title="${n}"></button>`).join('');
+  $('inks').querySelectorAll('button').forEach(b => b.onclick = () => { S.ink = b.dataset.c; save(); drawInks(); renderCard(); });
+}
+$('presets').innerHTML = PRESETS.map((p, i) => `<button data-i="${i}">${esc(p[0])}</button>`).join('');
+$('presets').querySelectorAll('button').forEach(b => b.onclick = () => { S.msg = PRESETS[+b.dataset.i][1]; $('msgIn').value = S.msg; cnt(); save(); renderCard(); });
+const cnt = () => $('cnt').textContent = `${[...S.msg].length} / 400자`;
+let tmo;
+$('msgIn').oninput = e => { S.msg = e.target.value; cnt(); save(); clearTimeout(tmo); tmo = setTimeout(() => { renderCard(); }, 250); };
+$('title').oninput = e => { S.title = e.target.value; save(); $('front').querySelector('.ttl').textContent = S.title; };
+$('fromIn').oninput = e => { S.from = e.target.value; save(); clearTimeout(tmo); tmo = setTimeout(renderCard, 250); };
+
+/* recipients */
+const okMail = m => /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(m);
+function drawWho() {
+  const w = $('who');
+  w.innerHTML = S.to.length ? '' : `<li class="empty" style="display:block">아직 받는 사람이 없어요. 지메일에서 불러오거나 직접 추가해 주세요.</li>`;
+  S.to.forEach((p, i) => {
+    const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('button');
+    d.textContent = p.name || p.email; const sm = document.createElement('small'); sm.textContent = p.email; d.append(sm);
+    b.textContent = '빼기'; b.type = 'button'; b.onclick = () => { S.to.splice(i, 1); save(); drawWho(); renderCard(); };
+    li.append(d, b); w.append(li);
+  });
+  $('whoL').textContent = `받는 사람 ${S.to.length}명`;
+}
+function addTo(name, email) {
+  email = email.trim(); if (!okMail(email)) return false;
+  if (S.to.some(p => p.email.toLowerCase() === email.toLowerCase())) return true;
+  S.to.push({name: name.trim() || email.split('@')[0], email}); save(); drawWho(); renderCard(); return true;
+}
+$('addBtn').onclick = () => { if (addTo($('addName').value, $('addMail').value)) { $('addName').value = ''; $('addMail').value = ''; } else $('addMail').focus(); };
+
+/* ---------- Gmail via connectors ---------- */
+let MCP = null, HAS_SCHED = false, ENV = null;
+const mcpReady = (async () => {
+  if (!window.claude?.use) return null;
+  try { MCP = await window.claude.use('mcp'); } catch (e) { MCP = null; }
+  return MCP;
+})();
+function gmNote(txt) { $('gmNote').innerHTML = txt ? `<div class="note">${txt}</div>` : ''; }
+const norm = e => { const [l, d] = e.toLowerCase().split('@'); return l.replace(/\./g, '') + '@' + d; };
+$('loadGm').onclick = async () => {
+  const m = await Promise.race([mcpReady, new Promise(r => setTimeout(() => r(null), 8000))]);
+  if (!m) { gmNote('지메일 연결은 Claude 안에서 이 카드 페이지를 열었을 때만 쓸 수 있어요. 지금은 <b>직접 추가</b>로 넣어 주세요.'); return; }
+  gmNote('지메일 보낸편지함을 살펴보는 중이에요…');
+  try {
+    const seen = new Map(); let me = '', tok;
+    for (let pg = 0; pg < 3; pg++) {
+      const r = await m.callTool('Gmail', 'search_threads', {query: 'in:sent', pageSize: 50, view: 'THREAD_VIEW_METADATA_ONLY', ...(tok ? {pageToken: tok} : {})});
+      const pl = r.payload || {};
+      for (const th of pl.threads || []) for (const msg of th.messages || []) {
+        if (!(msg.labelIds || []).includes('SENT')) continue;
+        me = me || msg.sender || '';
+        const names = new Map((msg.addressDisplayNames || []).map(a => [String(a.emailAddress || '').toLowerCase(), a.displayName]));
+        for (const a of [...(msg.toRecipients || []), ...(msg.ccRecipients || [])]) {
+          const k = norm(String(a)); if (me && k === norm(me)) continue;
+          const o = seen.get(k) || {email: String(a), name: names.get(String(a).toLowerCase()) || '', n: 0, th: th.id};
+          o.n++; seen.set(k, o);
+        }
+      }
+      tok = pl.nextPageToken; if (!tok) break;
+    }
+    const list = [...seen.values()].sort((a, b) => b.n - a.n).slice(0, 60);
+    const ul = $('found'); ul.innerHTML = '';
+    if (!list.length) { gmNote('보낸편지함에서 주소를 찾지 못했어요. 직접 추가해 주세요.'); return; }
+    gmNote(`최근 보낸 메일에서 ${list.length}명을 찾았어요. 자주 보낸 순서예요. <b>추가</b>를 누르면 메일에서 주소를 한 번 더 확인하고 넣어요.`);
+    list.forEach(p => {
+      const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('button');
+      d.textContent = p.name || p.email.split('@')[0]; const sm = document.createElement('small'); sm.textContent = `${p.email} · ${p.n}통`; d.append(sm);
+      b.type = 'button'; b.textContent = '추가';
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = '확인 중';
+        try {
+          const r = await m.callTool('Gmail', 'get_thread', {threadId: p.th, messageFormat: 'METADATA_ONLY'});
+          let exact = '';
+          for (const msg of (r.payload?.messages || [])) for (const a of [...(msg.toRecipients || []), ...(msg.ccRecipients || []), msg.sender || '']) if (a && norm(String(a)) === norm(p.email)) exact = String(a);
+          if (!exact) throw new Error('nf');
+          addTo(p.name, exact); b.textContent = '추가됨';
+        } catch (e) { b.disabled = false; b.textContent = '다시'; gmNote('주소 확인이 안 됐어요. 직접 추가로 넣어 주세요.'); }
+      };
+      li.append(d, b); ul.append(li);
+    });
+  } catch (e) {
+    gmNote(e?.code === 'not_in_manifest' || e?.code === 'server_not_connected' ? '지메일 연결이 필요해요. Claude 설정에서 Gmail 커넥터를 켜 주세요.' : '지메일을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.');
+  }
+};
+
+/* ---------- send ---------- */
+function pad(n) { return String(n).padStart(2, '0'); }
+function localStr(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+const QUICK = [['크리스마스 이브 저녁 7시', '2026-12-24T19:00'], ['크리스마스 아침 9시', '2026-12-25T09:00'], ['12월 31일 밤 11시 59분', '2026-12-31T23:59'], ['1월 1일 오전 9시', '2027-01-01T09:00']];
+$('quick').innerHTML = QUICK.map(q => `<button data-v="${q[1]}">${q[0]}</button>`).join('');
+$('quick').querySelectorAll('button').forEach(b => b.onclick = () => { S.at = b.dataset.v; $('at').value = S.at; save(); sum(); });
+$('mode').querySelectorAll('button').forEach(b => b.onclick = () => { S.mode = b.dataset.m; save(); drawMode(); sum(); });
+function drawMode() { $('mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode)); $('laterBox').hidden = S.mode !== 'later'; $('send').textContent = S.mode === 'later' ? '예약하기' : '지금 보내기'; }
+$('at').oninput = e => { S.at = e.target.value; save(); sum(); };
+$('subj').oninput = e => { S.subj = e.target.value; save(); };
+const subj = () => S.subj || `${S.from || '연희'}님이 연말 카드를 보냈어요`;
+function fmt(v) { const d = new Date(v); return isNaN(d) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}시${d.getMinutes() ? ' ' + d.getMinutes() + '분' : ''}`; }
+function sum() {
+  const n = S.to.length, when = S.mode === 'later' ? (S.at ? `<b>${fmt(S.at)}</b>에` : '<b>시간을 골라 주세요</b>') : '<b>지금 바로</b>';
+  $('sum').innerHTML = n ? `${esc(tpl().name)} 카드를 ${esc(fontOf(S.f)[1])} 글씨로, <b>${n}명</b>에게 ${when} 보내요. 한 사람씩 따로 가고, 카드 안 "To." 자리에 각자 이름이 들어가요.` : '받는 사람을 먼저 골라 주세요. 4번 받는 사람 칸에서 추가할 수 있어요.';
+  $('send').disabled = !n || (S.mode === 'later' && !S.at);
+}
+function linkFor(p) { return VIEW + '#c=' + enc({t: S.t, f: S.f, i: S.ink, ti: S.title, m: S.msg, fr: S.from, to: p.name}); }
+
+// draw the card as an image for the email body
+function loadImg(svgStr) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr); }); }
+function wrap(ctx, text, maxW) {
+  const out = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(/(\s+)/)) {
+      const test = line + word;
+      if (ctx.measureText(test).width <= maxW || !line) {
+        if (ctx.measureText(test).width > maxW) { for (const ch of word) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ''; } line += ch; } }
+        else line = test;
+      } else { out.push(line.trimEnd()); line = word.trimStart(); }
+    }
+    out.push(line);
+  }
+  return out;
+}
+async function cardImage(p) {
+  const t = tpl(), f = fontOf(S.f), W = 600, H = 840, c = document.createElement('canvas');
+  c.width = W * 2; c.height = H; const g = c.getContext('2d');
+  await document.fonts.load(`40px "${f[0]}"`).catch(() => {});
+  g.fillStyle = '#f4efe6'; g.fillRect(0, 0, W * 2, H);
+  g.drawImage(await loadImg(t.cover), 0, 0, W, H);
+  g.fillStyle = t.pp; g.fillRect(W, 0, W, H);
+  for (const s of t.pop) g.drawImage(await loadImg(s), W, 0, W, H * .44 * 1);
+  const grd = g.createLinearGradient(W, 0, W + 50, 0); grd.addColorStop(0, 'rgba(0,0,0,.14)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = grd; g.fillRect(W, 0, 50, H);
+  g.textAlign = 'center'; g.fillStyle = t.tc; let ts = W * .14 * f[2];
+  g.font = `${ts}px ${fam(f[0])}`; S.title.split('\n').forEach((l, i) => g.fillText(l, W / 2, H * .06 + ts * (i + .85)));
+  g.textAlign = 'left'; g.fillStyle = S.ink;
+  const box = {x: W + W * .09, y: H * .47, w: W * .82, h: H * .47};
+  const body = `To. ${p.name}\n` + S.msg + (S.from ? `\n— ${S.from}` : '');
+  let fs = W * .072 * f[2], lines;
+  for (let i = 0; i < 30; i++) { g.font = `${fs}px ${fam(f[0])}`; lines = wrap(g, body, box.w); if (lines.length * fs * 1.32 <= box.h) break; fs *= .93; }
+  lines.forEach((l, i) => { const last = S.from && i === lines.length - 1; g.textAlign = last ? 'right' : 'left'; g.fillText(l, last ? box.x + box.w : box.x, box.y + fs * (i + 1) * 1.32 - fs * .3); });
+  return c.toDataURL('image/jpeg', .86).split(',')[1];
+}
+function mailHtml(p, link) {
+  return `<div style="background:#f4efe6;padding:28px 12px;text-align:center;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<p style="margin:0 0 14px;color:#4a443c;font-size:16px">${esc(p.name)}님, ${esc(S.from || '연희')}님이 연말 카드를 보냈어요.</p>
+<a href="${esc(link)}"><img src="cid:att0" width="600" alt="연말 카드" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15)"></a>
+<p style="margin:22px 0 8px"><a href="${esc(link)}" style="display:inline-block;background:#c8372d;color:#ffffff;padding:14px 28px;border-radius:999px;text-decoration:none;font-size:16px;font-weight:bold">카드 펼쳐보기</a></p>
+<p style="margin:0;color:#8a8378;font-size:13px">버튼을 누르면 카드가 열리고 그림이 일어서는 화면으로 이동해요.</p></div>`;
+}
+function log(txt, cls, href) { const li = document.createElement('li'); li.className = cls || ''; li.textContent = txt; if (href && /^https:\/\//.test(href)) { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' 메일 보기'; li.append(a); } $('log').append(li); }
+async function schedAvail(m) {
+  try { const r = await m.listTools(); const s = (r.servers || []).find(x => x.server === 'Claude Code Remote'); const n = (s?.tools || []).map(t => t.name); return n.includes('create_trigger') && n.includes('list_environments'); } catch (e) { return false; }
+}
+$('send').onclick = async () => {
+  const m = await Promise.race([mcpReady, new Promise(r => setTimeout(() => r(null), 8000))]);
+  $('log').innerHTML = '';
+  if (!m) { $('gmState').innerHTML = `<div class="note">보내기는 Claude 안에서 이 카드 페이지를 열었을 때 지메일로 할 수 있어요.</div>`; return; }
+  const later = S.mode === 'later';
+  if (later && (new Date(S.at) - Date.now()) < 3 * 60000) { $('gmState').innerHTML = `<div class="note">예약 시간은 지금보다 3분 이상 뒤로 골라 주세요.</div>`; return; }
+  $('send').disabled = true; $('gmState').innerHTML = '';
+  const drafts = [];
+  for (const p of [...S.to]) {
+    try {
+      const img = await cardImage(p), link = linkFor(p);
+      const args = {to: [p.email], subject: subj(), htmlBody: mailHtml(p, link), body: `${p.name}님, ${S.from || '연희'}님이 연말 카드를 보냈어요.\n\n${S.msg}\n\n카드 펼쳐보기: ${link}`, attachments: [{content: img, filename: 'card.jpg', mimeType: 'image/jpeg', inline: true}]};
+      const r = await m.callTool('Gmail', later ? 'create_draft' : 'send_message', args);
+      const pl = r.payload || {};
+      if (later) { const id = pl.id || pl.draft?.id; if (!id) throw new Error('no id'); drafts.push(id); log(`${p.name} · 예약용 메일 준비됨`, 'ok', pl.viewUrl); }
+      else log(`${p.name}님께 보냈어요`, 'ok', pl.viewUrl);
+    } catch (e) { log(`${p.name} · 실패했어요 (${e?.code || e?.message || '알 수 없음'})`, 'err'); }
+  }
+  if (later && drafts.length) {
+    const ok = await schedAvail(m);
+    if (ok) {
+      try {
+        if (!ENV) { const r = await m.callTool('Claude Code Remote', 'list_environments', {limit: 20}); ENV = (JSON.stringify(r.payload ?? r.content).match(/env_[A-Za-z0-9]+/) || [])[0]; }
+        const at = new Date(S.at);
+        const r = await m.callTool('Claude Code Remote', 'create_trigger', {
+          name: `연말 카드 · ${fmt(S.at)} · ${drafts.length}명`, initiation: 'human_request', create_new_session_on_fire: true, connectors: ['Gmail'],
+          run_once_at: at.toISOString(), ...(ENV ? {environment_id: ENV} : {}),
+          prompt: `연말 카드 예약 발송입니다. 사용자가 미리 만들어 둔 Gmail 임시보관 메일을 지금 보내 주세요. Gmail 커넥터의 send_message 도구를 draftId만 넣어서, 아래 초안마다 한 번씩 호출하세요: ${drafts.join(', ')}. 다른 메일은 만들거나 바꾸거나 보내지 마세요. 끝나면 보낸 개수와 실패한 초안만 짧게 적어 주세요.`
+        });
+        log(`${fmt(S.at)}에 ${drafts.length}명에게 보내도록 예약했어요`, 'ok'); loadSched();
+      } catch (e) { schedFallback(); }
+    } else schedFallback();
+  }
+  $('send').disabled = false;
+};
+function schedFallback() {
+  $('gmState').innerHTML = `<div class="note">메일은 지메일 <b>임시보관함</b>에 카드와 함께 준비해 두었어요. 자동 예약은 이 화면에서 연결되지 않아서, 지메일 앱에서 임시보관함 → 메일 열기 → 보내기 버튼 옆 <b>⋮ → 예약 전송</b>으로 ${esc(fmt(S.at))}을 골라 주세요.</div>`;
+}
+async function loadSched() {
+  const m = MCP; if (!m || !(await schedAvail(m))) return;
+  try {
+    const r = await m.callTool('Claude Code Remote', 'list_triggers', {limit: 100, enabled: true});
+    const raw = r.payload; const arr = Array.isArray(raw) ? raw : (raw?.triggers || raw?.items || []);
+    const mine = arr.filter(x => String(x.name || '').startsWith('연말 카드'));
+    $('schedL').hidden = !mine.length; const ul = $('sched'); ul.innerHTML = '';
+    mine.forEach(x => {
+      const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('button');
+      d.textContent = String(x.name).replace(/^연말 카드 · /, ''); b.className = 'btn ghost'; b.type = 'button'; b.textContent = '취소';
+      b.onclick = async () => { b.disabled = true; try { await m.callTool('Claude Code Remote', 'delete_trigger', {trigger_id: x.id}); li.remove(); } catch (e) { b.disabled = false; b.textContent = '다시'; } };
+      li.append(d, b); ul.append(li);
+    });
+  } catch (e) {}
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  $('title').value = S.title; $('msgIn').value = S.msg; $('fromIn').value = S.from; $('subj').value = S.subj; $('at').value = S.at;
+  $('subj').placeholder = `${S.from || '연희'}님이 연말 카드를 보냈어요`;
+  cnt(); drawTpls(); drawFonts(); drawInks(); drawWho(); drawMode();
+  Promise.all(FONTS.slice(0, 1).map(f => document.fonts.load(`20px "${S.f}"`))).finally(() => { renderCard(); });
+  renderCard();
+  if (VIEWER) { setP(0); setTimeout(() => { if (P === 0) animTo(1, 1800); }, 1400); }
+  else { stepTo(S.step || 0); setP(0); setTimeout(() => animTo(1, 1600), 700); }
+}
+window.claude?.hot?.snapshot?.(() => S);
+boot();
+}
+</script>
+</body>
+</html>
